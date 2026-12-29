@@ -1,0 +1,9 @@
+[Unit]
+Description=Look for Nakazora updates
+PartOf=graphical-session.target
+
+[Timer]
+OnActiveSec=10min
+OnUnitActiveSec=15min
+RandomizedDelaySec=2min
+AccuracySec=1min

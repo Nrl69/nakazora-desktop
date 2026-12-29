@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=Nakazora
+Comment=The Nakazora desktop
+Exec=/usr/local/bin/nakazora-session
+TryExec=/usr/local/bin/nakazora-session
+DesktopNames=Nakazora;Hyprland
+Type=Application

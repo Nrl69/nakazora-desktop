@@ -1,0 +1,13 @@
+primary c2c1ff
+onPrimary 2a2a60
+primaryContainer 7171ac
+onPrimaryContainer ffffff
+secondary c6c4e0
+tertiary f5b2e0
+error ffb4ab
+surface 131317
+surfaceContainer 201f23
+surfaceContainerHigh 2a292e
+onSurface e5e1e7
+onSurfaceVariant c8c5d1
+outlineVariant 47464f

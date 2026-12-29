@@ -1,0 +1,7 @@
+# The parts of the Monitors page. Quickshell only registers folders reached by imports from shell.qml, and
+# hypr/ pages are loaded by URL, so the types are listed here. Add a line for every new .qml file.
+BrightnessGroup 1.0 BrightnessGroup.qml
+KeepDialog 1.0 KeepDialog.qml
+LayoutCanvas 1.0 LayoutCanvas.qml
+MonitorCard 1.0 MonitorCard.qml
+Note 1.0 Note.qml

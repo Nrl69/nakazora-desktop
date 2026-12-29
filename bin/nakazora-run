@@ -1,0 +1,46 @@
+#!/bin/sh
+# nakazora-run SLICE [name=NAME] COMMAND [ARGS...]
+# Starts COMMAND in its own systemd scope, so a crash or an out-of-memory kill takes only that app and not
+# the whole Hyprland session. The scope is only an extra: whatever goes wrong with it, the
+# command is still started by the exec at the end, with the same PID (Hyprland's workspace rules need that).
+slice=$1
+shift
+case $1 in
+    name=*) name=${1#name=}; shift ;;
+    *) name=${1##*/} ;;
+esac
+# app-NAME-NUMBER.scope with "-" in NAME written as \x2d: portals read the app's ID from it
+unit="app-$(printf %s "$name" | tr -c 'A-Za-z0-9_.-' _ | sed 's/-/\\x2d/g')-$$.scope"
+
+problem() {
+    logger -t nakazora-run "$1"
+    # Tell the user once per login, after the shell (which shows the notifications) had time to start
+    mkdir "$XDG_RUNTIME_DIR/nakazora-run-warned" 2>/dev/null || return 0
+    ( (sleep 20; timeout 10 notify-send 'Apps start without their own unit' \
+        'Everything still works. Details: journalctl -t nakazora-run') >/dev/null 2>&1 & )
+}
+
+if error=$(timeout 3 busctl --user --quiet call org.freedesktop.systemd1 /org/freedesktop/systemd1 \
+    org.freedesktop.systemd1.Manager StartTransientUnit 'ssa(sv)a(sa(sv))' "$unit" fail 6 \
+    PIDs au 1 $$ \
+    Slice s "$slice" \
+    Description s "$name" \
+    CollectMode s inactive-or-failed \
+    TimeoutStopUSec t 10000000 \
+    After as 2 graphical-session.target "$slice" \
+    0 2>&1)
+then
+    # Wait until we are in the scope: a child started earlier would stay outside. Takes a few ms, but at login
+    # the scope is queued until graphical-session.target is reached (about 1 s); give up after 10 s or more
+    i=0
+    while [ $i -lt 2000 ]; do
+        read -r cgroup < /proc/$$/cgroup
+        case $cgroup in */"$unit") break ;; esac
+        sleep 0.005
+        i=$((i + 1))
+    done
+    [ $i -lt 2000 ] || problem "$unit not ready in time, starting '$1' anyway"
+else
+    problem "no own unit for '$1': $error"
+fi
+exec "$@"

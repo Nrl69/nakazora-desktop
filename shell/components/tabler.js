@@ -1,0 +1,156 @@
+.pragma library
+// Material Symbols name -> Tabler Icons glyph (outline set, Tabler Icons 3.19.0, MIT licence,
+// https://github.com/tabler/tabler-icons; font: assets/fonts/tabler-icons.ttf).
+// The shell keeps asking for icons by their Material names; Icon.qml draws the Tabler glyph listed here,
+// or the Material Symbols one for a name that isn't listed.
+var codes = {
+    "wifi":                     0xeb52,   // wifi
+    "wifi_off":                 0xecfa,   // wifi-off
+    "bluetooth":                0xea37,   // bluetooth
+    "bluetooth_connected":      0xecea,   // bluetooth-connected
+    "volume_up":                0xeb51,   // volume
+    "volume_down":              0xeb4f,   // volume-2
+    "volume_mute":              0xeb50,   // volume-3
+    "volume_off":               0xf1c3,   // volume-off
+    "brightness_high":          0xeb7e,   // brightness-up
+    "brightness_low":           0xeb7d,   // brightness-down
+    "dark_mode":                0xeaf8,   // moon
+    "light_mode":               0xeb30,   // sun
+    "notifications":            0xea35,   // bell
+    "notifications_active":     0xed07,   // bell-ringing
+    "notifications_off":        0xece9,   // bell-off
+    "notifications_paused":     0xeff1,   // bell-z
+    "add_alert":                0xede3,   // bell-plus
+    "do_not_disturb_on":        0xece9,   // bell-off
+    "do_not_disturb_off":       0xea35,   // bell
+    "coffee":                   0xef0e,   // coffee
+    "nest_eco_leaf":            0xed4f,   // leaf
+    "balance":                  0xebc2,   // scale
+    "bolt":                     0xea38,   // bolt
+    "settings":                 0xeb20,   // settings
+    "home":                     0xeac1,   // home
+    "palette":                  0xeb01,   // palette
+    "wallpaper":                0xeb0a,   // photo
+    "power_settings_new":       0xeb0d,   // power
+    "power":                    0xeb0d,   // power
+    "bedtime":                  0xf228,   // zzz
+    "logout":                   0xeba8,   // logout
+    "restart_alt":              0xf3ae,   // reload
+    "lock":                     0xeae2,   // lock
+    "hourglass_top":            0xf092,   // hourglass-high
+    "arrow_forward":            0xea1f,   // arrow-right
+    "terminal":                 0xebdc,   // terminal
+    "speaker":                  0xea8b,   // device-speaker
+    "keyboard_arrow_up":        0xea62,   // chevron-up
+    "open_in_new":              0xea99,   // external-link
+    "play_arrow":               0xed46,   // player-play
+    "pause":                    0xed45,   // player-pause
+    "skip_next":                0xed49,   // player-skip-forward
+    "skip_previous":            0xed48,   // player-skip-back
+    "shuffle":                  0xf000,   // arrows-shuffle
+    "repeat":                   0xeb72,   // repeat
+    "repeat_one":               0xeb71,   // repeat-once
+    "music_note":               0xeafc,   // music
+    "memory":                   0xef8e,   // cpu
+    "memory_alt":               0xee47,   // container
+    "hard_drive":               0xea88,   // database
+    "developer_board":          0xee77,   // device-desktop-analytics
+    "swap_vert":                0xedb6,   // arrows-up-down
+    "monitoring":               0xed23,   // activity
+    "crop_16_9":                0xead7,   // layout-navbar
+    "schedule":                 0xea70,   // clock
+    "apps":                     0xebb6,   // apps
+    "motion_play":              0xecd4,   // wave-sine
+    "sports_esports":           0xf1d2,   // device-gamepad-2
+    "desktop_windows":          0xea89,   // device-desktop
+    "desktop_access_disabled":  0xee78,   // device-desktop-off
+    "blur_on":                  0xef8c,   // blur
+    "keyboard":                 0xebd6,   // keyboard
+    "arrow_selector_tool":      0xf265,   // pointer
+    "mouse":                    0xeaf9,   // mouse
+    "swipe":                    0xf551,   // swipe
+    "dashboard":                0xf02c,   // layout-dashboard
+    "widgets":                  0xef95,   // layout-board
+    "tune":                     0xec38,   // adjustments-horizontal
+    "keyboard_command_key":     0xea78,   // command
+    "select_window":            0xefe6,   // app-window
+    "layers":                   0xeef7,   // stack-2
+    "grid_view":                0xedba,   // layout-grid
+    "rocket_launch":            0xec45,   // rocket
+    "more_horiz":               0xea95,   // dots
+    "bookmarks":                0xed08,   // bookmarks
+    "bookmark_add":             0xfa60,   // bookmark-plus
+    "animation":                0xf585,   // keyframes
+    "waves":                    0xf572,   // ease-in-out
+    "variables":                0xef05,   // variable
+    "description":              0xf028,   // file-description
+    "upload_file":              0xec91,   // file-upload
+    "download_done":            0xea5e,   // check
+    "save":                     0xeb62,   // device-floppy
+    "star":                     0xeb2e,   // star
+    "search":                   0xeb1c,   // search
+    "add":                      0xeb0b,   // plus
+    "edit":                     0xeb04,   // pencil
+    "delete":                   0xeb41,   // trash
+    "restore_from_trash":       0xfafd,   // restore
+    "close":                    0xeb55,   // x
+    "check":                    0xea5e,   // check
+    "check_circle":             0xea67,   // circle-check
+    "content_copy":             0xea7a,   // copy
+    "refresh":                  0xeb13,   // refresh
+    "undo":                     0xeb77,   // arrow-back-up
+    "check_box":                0xeb28,   // square-check
+    "check_box_outline_blank":  0xeb2c,   // square
+    "radio_button_checked":     0xefb1,   // circle-dot
+    "radio_button_unchecked":   0xea6b,   // circle
+    "chevron_left":             0xea60,   // chevron-left
+    "chevron_right":            0xea61,   // chevron-right
+    "expand_more":              0xea5f,   // chevron-down
+    "arrow_back":               0xea19,   // arrow-left
+    "arrow_upward":             0xea25,   // arrow-up
+    "arrow_downward":           0xea16,   // arrow-down
+    "info":                     0xeac5,   // info-circle
+    "error":                    0xea05,   // alert-circle
+    "warning":                  0xea06,   // alert-triangle
+    // snipping tool (modules/snip)
+    "screenshot_region":        0xeeae,   // marquee-2
+    "lasso_select":             0xefac,   // lasso
+    "highlight":                0xef3f,   // highlight
+    "horizontal_rule":          0xec40,   // line
+    "north_east":               0xea24,   // arrow-up-right
+    "rectangle":                0xed37,   // rectangle
+    "circle":                   0xf02e,   // oval
+    "ink_eraser":               0xeb8b,   // eraser
+    "title":                    0xebc5,   // typography
+    // clipboard history (modules/clip)
+    "keep":                     0xec9c,   // pin
+    "keep_off":                 0xed60,   // pinned
+    "content_paste":            0xea6f,   // clipboard
+    "redo":                     0xeb78,   // arrow-forward-up
+    // battery devices, network and the volume mixer (island bar parts, 2026-10-25)
+    "battery_0":                0xea34,   // battery (empty)
+    "battery_1":                0xea2f,   // battery-1
+    "battery_2":                0xea30,   // battery-2
+    "battery_3":                0xea31,   // battery-3
+    "battery_4":                0xea32,   // battery-4 (full)
+    "battery_charging":         0xea33,   // battery-charging
+    "battery_alert":            0xff1d,   // battery-exclamation
+    "battery_unknown":          0xed1c,   // battery-off
+    "headphones":               0xeabd,   // headphones
+    "headset_mic":              0xeb90,   // headset
+    "smartphone":               0xea8a,   // device-mobile
+    "lan":                      0xf09f,   // network
+    "router":                   0xeb18,   // router
+    "wifi_1_bar":               0xeba3,   // wifi-0
+    "wifi_2_bar":               0xeba4,   // wifi-1
+    "wifi_3_bar":               0xeba5,   // wifi-2
+    "lock_open":                0xeae1,   // lock-open
+    "mic":                      0xeaf0,   // microphone
+    "clear_all":                0xee41,   // clear-all
+    "public":                   0xeb54    // world
+};
+
+function glyph(name) {
+    var c = codes[name];
+    return c === undefined ? "" : String.fromCharCode(c);
+}

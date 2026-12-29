@@ -1,0 +1,12 @@
+qt_add_executable(test_fileops test_fileops.cpp)
+target_link_libraries(test_fileops PRIVATE starfiles_core Qt6::Test)
+# run.sh hides the real drives and recycle bins from the tests
+add_test(NAME fileops COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/run.sh $<TARGET_FILE:test_fileops>)
+qt_add_executable(test_filejob test_filejob.cpp)
+target_link_libraries(test_filejob PRIVATE starfiles_core Qt6::Test)
+add_test(NAME filejob COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/run.sh $<TARGET_FILE:test_filejob>)
+qt_add_executable(test_saver test_saver.cpp ../src/viewer/editor.cpp ../src/viewer/editor.h ../src/viewer/mpvitem.cpp ../src/viewer/mpvitem.h)
+target_link_libraries(test_saver PRIVATE Qt6::Gui Qt6::Quick Qt6::Test PkgConfig::MPV)
+target_compile_definitions(test_saver PRIVATE SAVER_DIR="${PROJECT_BINARY_DIR}")
+add_dependencies(test_saver starview-save)
+add_test(NAME saver COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/run.sh $<TARGET_FILE:test_saver>)

@@ -1,0 +1,8 @@
+[Unit]
+Description=Nakazora update
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/share/nakazora/current/bin/nakazora tick
+Nice=19
+IOSchedulingClass=idle

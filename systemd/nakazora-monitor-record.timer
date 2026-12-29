@@ -1,0 +1,8 @@
+[Unit]
+Description=Record app history for Nakazora Monitor every 5 minutes
+PartOf=graphical-session.target
+
+[Timer]
+OnActiveSec=1min
+OnUnitActiveSec=5min
+AccuracySec=30s

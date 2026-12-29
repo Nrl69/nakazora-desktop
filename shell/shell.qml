@@ -1,0 +1,133 @@
+//@ pragma ShellId nakazora
+//@ pragma DropExpensiveFonts
+//@ pragma DefaultEnv QS_NO_RELOAD_POPUP=1
+//@ pragma IconTheme Papirus-Dark
+// "threaded" draws at the screen's own rate; "basic" saves ~46 MB of memory but animates at 60 steps a second
+//@ pragma Env QSG_RENDER_LOOP=threaded
+//@ pragma Env QSG_RHI_BACKEND=opengl
+// smaller texture sheets: Qt sizes them to the window, 32 MiB of video memory for a full-screen one
+//@ pragma Env QSG_ATLAS_WIDTH=1024
+//@ pragma Env QSG_ATLAS_HEIGHT=1024
+
+// The start of the shell: which windows exist, and when. Each folder in modules/ is one of them.
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import qs.services
+import "modules"
+import "modules/clip"
+import "modules/desktop"
+import "modules/island"
+import "modules/lock"
+import "modules/settings"
+import "modules/snip"
+
+ShellRoot {
+    id: root
+
+    // the dock's window exists only while the dock is on, and a moment longer for its closing animation
+    property bool dockAlive: false
+    function dockSync(): void {
+        if (!Config.ready)
+            return;
+        if (Config.s.dockMode !== "off")
+            root.dockAlive = true;
+        else
+            dockOff.restart();
+    }
+    Connections {
+        target: Config.s
+        function onDockModeChanged() { root.dockSync(); }
+    }
+    Connections {
+        target: Config
+        function onReadyChanged() { root.dockSync(); }
+    }
+    Timer {
+        id: dockOff
+        interval: Config.animations ? Math.round(Config.s.animSpeed * 1.6) + 80 : 0
+        onTriggered: root.dockAlive = Config.s.dockMode !== "off"
+    }
+
+    Variants {
+        model: Quickshell.screens
+        Wallpaper {}
+    }
+    Variants {
+        model: Config.barScreens
+        Catcher {}
+    }
+    Variants {
+        model: Config.barScreens
+        Island {}
+    }
+    Variants {
+        model: root.dockAlive ? Config.barScreens : []
+        Dock {}
+    }
+    Variants {
+        model: Config.s.screenCorners ? Quickshell.screens : []
+        Corners {}
+    }
+    // the desktop widgets are unloaded while a game is open
+    LazyLoader {
+        active: Config.ready && !Game.running && !root.widgetsPause && (Config.s.widgetCalendar || Config.s.widgetTodo || Config.s.widgetWeather)
+        Widgets { screen: Config.barScreens[0] }
+    }
+    // A screen that drops out takes the widgets' window with it, and it isn't made again when the screen comes
+    // back. So they are unloaded on every screen change and built again once the screens settle.
+    property bool widgetsPause: false
+    Connections {
+        target: Quickshell
+        function onScreensChanged() {
+            root.widgetsPause = true;
+            widgetsBack.restart();
+        }
+    }
+    Timer {
+        id: widgetsBack
+        interval: 800
+        onTriggered: root.widgetsPause = false
+    }
+    Connections {
+        target: Game
+        function onRunningChanged() {
+            if (Game.running)
+                widgetsGc.restart();
+        }
+    }
+    Timer {
+        id: widgetsGc
+        interval: 1500
+        onTriggered: gc()
+    }
+    Center {}
+    Lock {}
+    Snip {}
+    Clip {}
+    // the Settings window stays loaded for its closing animation; then its memory is freed
+    Connections {
+        target: Panels
+        function onSettingsAliveChanged() {
+            if (!Panels.settingsAlive)
+                settingsGc.restart();
+        }
+    }
+    Timer {
+        id: settingsGc
+        interval: 1500
+        onTriggered: gc()
+    }
+    LazyLoader {
+        active: Panels.settingsAlive
+        SettingsWindow {}
+    }
+    // `nakazora ipc debug collect` frees unused JavaScript memory now
+    IpcHandler {
+        target: "debug"
+        function collect(): void { gc(); }
+    }
+
+    // a singleton is only created when something uses it: naming them here starts their work at once
+    Component.onCompleted: [Hypr.openClasses, Theme.raw, Notifs.list, Wallpapers.list, Panels.open, Audio.volume, Idle.screenOff, AwakeAudio.awake, Game.active, Displays.ddc, Reminders.list, Updates.total, Batteries.any, Nakazora.version, SleepLock.wanted]
+}

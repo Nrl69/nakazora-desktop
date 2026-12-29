@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Nakazora Monitor
+GenericName=Task Manager
+Comment=See and manage running apps, processes and system performance
+Exec=@BIN@/nakazora-monitor
+Icon=nakazora-monitor
+Terminal=false
+Categories=System;Monitor;Qt;
+Keywords=task;manager;process;cpu;memory;ram;monitor;performance;
+StartupWMClass=nakazora-monitor

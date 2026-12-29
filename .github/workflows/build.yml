@@ -1,0 +1,30 @@
+# Builds everything on a clean Arch Linux and runs the tests of Monitor.
+# The tests of Files are left out: they need sandboxes with mounts of their own, which this container doesn't allow.
+# Releases are not made here, because the signing key is not on GitHub.
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - name: Packages
+        run: |
+          pacman -Syu --noconfirm --needed git base-devel cmake ninja wayland-protocols
+      - uses: actions/checkout@v7
+      - name: Packages of Nakazora
+        run: grep -v '^#' packages.txt | pacman -S --noconfirm --needed -
+      - name: Build
+        run: release/build.sh 0.0.0
+      - name: Test Monitor
+        run: |
+          cmake --build build/release/monitor
+          ctest --test-dir build/release/monitor --no-tests=error --output-on-failure

@@ -1,0 +1,7 @@
+#!/bin/sh
+# The "nakazora" command, in a place every terminal and the text console look in. The program itself is in each
+# person's home folder, where updates can replace it without a password.
+command=$HOME/.local/share/nakazora/current/bin/nakazora
+[ -x "$command" ] && exec "$command" "$@"
+echo "Nakazora is not installed for $USER." >&2
+exit 1

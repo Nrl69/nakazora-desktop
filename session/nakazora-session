@@ -1,0 +1,6 @@
+#!/bin/sh
+# Started by the login screen. The desktop itself is in each person's home folder.
+start=$HOME/.local/share/nakazora/current/bin/nakazora-session
+[ -x "$start" ] && exec "$start"
+echo "Nakazora is not installed for $USER." >&2
+exit 1

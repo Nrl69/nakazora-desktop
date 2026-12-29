@@ -1,0 +1,324 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import Quickshell.Hyprland
+import qs
+
+// Reads and writes Hyprland's settings for the Settings window.
+// - The data is kept in hypr.json (state folder) and written as one Lua file, `target`, which
+//   hypr/hyprland.lua loads.
+// - An option is applied at once with `hyprctl eval` and saved. Binds, rules, curves, animations, monitors,
+//   variables and autostart are saved and applied with `hyprctl reload`.
+// - Without a readable hypr.json (first start) the data is read from `target`.
+//
+// API for pages:
+//   HyprConf.schema                      option groups (data/hypr-options.json)
+//   HyprConf.value(key)                  saved value, else the live value from Hyprland
+//   HyprConf.isSet(key) / set(key, v) / reset(key)
+//   HyprConf.d                           whole data object (read)
+//   HyprConf.update(fn)                  fn(dataCopy) mutates; then saved + regenerated + reloaded
+//   HyprConf.dsp(name, args)             Lua text of a dispatcher, e.g. dsp("exec_cmd", ["kitty"])
+//   HyprConf.lua(value)                  Lua literal of a JS value
+//   HyprConf.current                     live values {key: value} (refresh with refreshCurrent())
+Singleton {
+    id: root
+
+    readonly property string target: Config.configDir + "/hyprland-gui.lua"
+
+    property var schema: ({ groups: [] })
+    property var d: empty()
+    property var current: ({})
+    property bool loaded: false
+    readonly property var optionsByKey: {
+        const m = {};
+        for (const g of schema.groups)
+            for (const s of g.sections)
+                for (const o of s.options)
+                    m[o.key] = o;
+        return m;
+    }
+
+    function empty(): var {
+        return { version: 1, options: {}, env: [], curves: [], animations: [], monitors: [], binds: [], unbinds: [],
+                 windowRules: [], layerRules: [], workspaceRules: [], autostart: [], profiles: {} };
+    }
+
+    // ── options ─────────────────────────────────────────
+    function isSet(key: string): bool {
+        return d.options[key] !== undefined;
+    }
+    function value(key: string): var {
+        if (isSet(key))
+            return d.options[key];
+        const c = current[key];
+        return c !== undefined ? c : optionsByKey[key]?.default;
+    }
+    function set(key: string, v: var): void {
+        const n = copy();
+        n.options[key] = JSON.parse(JSON.stringify(v ?? null));
+        d = n;
+        applyOption(key, v);
+        saveSoon();
+    }
+    function reset(key: string): void {
+        const n = copy();
+        delete n.options[key];
+        d = n;
+        const def = optionsByKey[key]?.default;
+        if (def !== undefined)
+            applyOption(key, def);
+        saveSoon();
+    }
+    function applyOption(key: string, v: var): void {
+        run(["hyprctl", "eval", `hl.config({ [${lua(key.replace(/:/g, "."))}] = ${optLua(key, v)} })`]);
+        const c = Object.assign({}, current);
+        c[key] = v;
+        current = c;
+    }
+    // option value as Lua, using the schema type
+    function optLua(key: string, v: var): string {
+        const t = optionsByKey[key]?.type;
+        if (t === "vec2") {
+            const p = Array.isArray(v) ? v : String(v).trim().split(/[\s,]+/).map(Number);
+            return `{ x = ${+p[0] || 0}, y = ${+p[1] || 0} }`;
+        }
+        if (t === "int" && typeof v === "string")
+            return String(parseInt(v) || 0);
+        return lua(v);
+    }
+
+    // ── structural edits ────────────────────────────────
+    function copy(): var {
+        return JSON.parse(JSON.stringify(d));
+    }
+    function update(fn: var): void {
+        const n = copy();
+        fn(n);
+        // round-trip through JSON: values taken from a Repeater's modelData are Qt sequence/map wrappers
+        // (Array.isArray() is false for them), which would otherwise be written to Lua as objects
+        d = JSON.parse(JSON.stringify(n));
+        saveSoon(true);
+    }
+
+    // ── Lua generation ──────────────────────────────────
+    function lua(v: var): string {
+        if (v === null || v === undefined)
+            return "nil";
+        if (typeof v === "boolean" || typeof v === "number")
+            return String(v);
+        if (typeof v === "string")
+            return '"' + v.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, "\\n") + '"';
+        if (Array.isArray(v) || (typeof v === "object" && typeof v.length === "number"))
+            return "{ " + Array.from(v).map(x => lua(x)).join(", ") + " }";
+        const parts = Object.keys(v).sort().map(k => (/^[A-Za-z_][A-Za-z0-9_]*$/.test(k) ? k : "[" + lua(k) + "]") + " = " + lua(v[k]));
+        return "{ " + parts.join(", ") + " }";
+    }
+    function dsp(name: string, args: var): string {
+        return "hl.dsp." + name + "(" + (args ?? []).map(a => lua(a)).join(", ") + ")";
+    }
+    function generate(): string {
+        const L = ["-- Written by Nakazora's Settings. Change it there: this file is overwritten. Your own lines go into user.lua.", ""];
+        if (d.env.length) {
+            L.push("-- Environment");
+            for (const e of d.env)
+                if (e.name) L.push(`hl.env(${lua(e.name)}, ${lua(String(e.value ?? ""))})`);
+            L.push("");
+        }
+        const keys = Object.keys(d.options).sort();
+        if (keys.length) {
+            L.push("-- Settings", "hl.config({");
+            for (const k of keys)
+                L.push(`    [${lua(k.replace(/:/g, "."))}] = ${optLua(k, d.options[k])},`);
+            L.push("})", "");
+        }
+        if (d.curves.length) {
+            L.push("-- Curves");
+            for (const c of d.curves)
+                L.push(`hl.curve(${lua(c.name)}, ${lua(c.spec)})`);
+            L.push("");
+        }
+        if (d.animations.length) {
+            L.push("-- Animations");
+            for (const a of d.animations)
+                L.push(`hl.animation(${lua(a)})`);
+            L.push("");
+        }
+        if (d.monitors.length) {
+            L.push("-- Monitors");
+            for (const m of d.monitors)
+                L.push(`hl.monitor(${lua(m)})`);
+            L.push("");
+        }
+        if (d.workspaceRules.length) {
+            L.push("-- Workspace rules");
+            for (const r of d.workspaceRules)
+                if (r.enabled !== false) L.push(`hl.workspace_rule(${lua(strip(r))})`);
+            L.push("");
+        }
+        if (d.windowRules.length) {
+            L.push("-- Window rules");
+            for (const r of d.windowRules)
+                if (r.enabled !== false) L.push(`hl.window_rule(${lua(strip(r))})`);
+            L.push("");
+        }
+        if (d.layerRules.length) {
+            L.push("-- Layer rules");
+            for (const r of d.layerRules)
+                if (r.enabled !== false) L.push(`hl.layer_rule(${lua(strip(r))})`);
+            L.push("");
+        }
+        if (d.unbinds.length || d.binds.length) {
+            L.push("-- Keybinds");
+            for (const k of d.unbinds)
+                L.push(`pcall(hl.unbind, ${lua(k)})`);
+            for (const b of d.binds) {
+                if (b.enabled === false || !b.keys || !b.dispatcher?.name) continue;
+                const flags = b.flags && Object.keys(b.flags).length ? ", " + lua(b.flags) : "";
+                L.push(`hl.bind(${lua(b.keys)}, ${dsp(b.dispatcher.name, b.dispatcher.args)}${flags})`);
+            }
+            L.push("");
+        }
+        const auto = d.autostart.filter(a => a.enabled !== false && a.cmd);
+        if (auto.length) {
+            L.push("-- Autostart", 'hl.on("hyprland.start", function()');
+            for (const a of auto)
+                L.push(`    hl.exec_cmd(${lua(a.cmd)})`);
+            L.push("end)", "");
+        }
+        return L.join("\n");
+    }
+    // drop UI-only fields before writing a rule
+    function strip(r: var): var {
+        const o = Object.assign({}, r);
+        delete o.enabled;
+        delete o.id;
+        return o;
+    }
+
+    // ── profiles (named snapshots of everything) ────────
+    function saveProfile(name: string): void {
+        const n = copy();
+        const snap = copy();
+        delete snap.profiles;
+        n.profiles[name] = snap;
+        d = n;
+        saveSoon();
+    }
+    function loadProfile(name: string): void {
+        const p = d.profiles[name];
+        if (!p) return;
+        const n = JSON.parse(JSON.stringify(p));
+        n.profiles = d.profiles;
+        d = n;
+        saveSoon(true);
+    }
+    function deleteProfile(name: string): void {
+        update(n => delete n.profiles[name]);
+    }
+
+    // ── saving ──────────────────────────────────────────
+    property bool reloadPending: false
+    function saveSoon(reload: bool): void {
+        if (reload)
+            reloadPending = true;
+        saveTimer.restart();
+    }
+    Timer {
+        id: saveTimer
+        interval: 300
+        onTriggered: {
+            store.setText(JSON.stringify(root.d, null, 2));
+            out.setText(root.generate());
+        }
+    }
+    FileView {
+        id: out
+        path: root.target
+        atomicWrites: true
+        onSaved: {
+            if (root.reloadPending) {
+                root.reloadPending = false;
+                root.run(["hyprctl", "reload"]);
+            }
+        }
+        onSaveFailed: err => console.warn("HyprConf: could not write", root.target, FileViewError.toString(err))
+    }
+    FileView {
+        id: store
+        path: Quickshell.statePath("hypr.json")
+        atomicWrites: true
+        onLoaded: {
+            try {
+                root.d = Object.assign(root.empty(), JSON.parse(text()));
+                root.loaded = true;
+            } catch (e) {
+                console.warn("HyprConf: hypr.json is damaged, reading", root.target, "instead:", e);
+                importer.running = true;
+            }
+        }
+        onLoadFailed: err => {
+            if (err === FileViewError.FileNotFound)
+                importer.running = true;
+        }
+    }
+
+    // first start, or hypr.json is damaged: takes over what `target` already says
+    Process {
+        id: importer
+        command: ["lua5.4", Quickshell.shellPath("scripts/hypr-import.lua"), root.target]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const imp = JSON.parse(text);
+                    const n = root.empty();
+                    for (const k of ["options", "env", "curves", "animations", "monitors", "binds", "unbinds", "windowRules", "layerRules", "workspaceRules", "autostart"])
+                        if (imp[k]) n[k] = imp[k];
+                    if (Array.isArray(n.options)) n.options = {};
+                    root.d = n;
+                    root.loaded = true;
+                    root.importNote = imp.unsupported?.length ? "Not imported: " + imp.unsupported.join(", ") : "";
+                    root.saveSoon(true);
+                } catch (e) {
+                    // the next change overwrites the file, so what is in it is kept next to it
+                    console.warn("HyprConf: could not read", root.target, "- a copy stays in", root.target + ".damaged:", e);
+                    root.run(["cp", root.target, root.target + ".damaged"]);
+                    root.loaded = true;
+                }
+            }
+        }
+    }
+    property string importNote: ""
+
+    // live values from Hyprland
+    function refreshCurrent(): void {
+        cur.running = true;
+    }
+    Process {
+        id: cur
+        command: [Quickshell.shellPath("scripts/hypr-current.py")]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try { root.current = JSON.parse(text); } catch (e) {}
+            }
+        }
+    }
+
+    FileView {
+        path: Quickshell.shellPath("data/hypr-options.json")
+        onLoaded: root.schema = JSON.parse(text())
+    }
+
+    function run(cmd: var): void {
+        runner.createObject(root, { command: cmd });
+    }
+    Component {
+        id: runner
+        Process {
+            running: true
+            onExited: destroy()
+        }
+    }
+
+    Component.onCompleted: refreshCurrent()
+}

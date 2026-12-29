@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Nakazora View
+GenericName=Picture and Video Viewer
+Comment=Look at pictures, videos and songs
+Exec=@BIN@/starview -- %F
+Icon=starview
+Terminal=false
+StartupNotify=false
+NoDisplay=true
+Categories=Graphics;Viewer;AudioVideo;Player;
+MimeType=image/png;image/jpeg;image/gif;image/webp;image/avif;image/bmp;image/tiff;image/heif;image/heic;image/jxl;video/mp4;video/x-matroska;video/webm;video/quicktime;video/x-msvideo;video/mpeg;video/x-flv;video/ogg;video/3gpp;video/x-ms-wmv;video/mp2t;
+Keywords=pictures;photos;images;videos;viewer;

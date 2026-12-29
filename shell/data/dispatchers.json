@@ -1,0 +1,844 @@
+{
+  "hyprland": "0.56.2",
+  "about": {
+    "source": "Names: HL.DspNamespace and its nested tables in /usr/share/hypr/stubs/hl.meta.lua (0.56.2). Argument fields, choice values and defaults: checked against the installed 0.56.2 binary (its hl.dsp error messages, Config::Actions signatures, and the code that reads each field). Labels: HyprMod's binds/dispatchers.py where a HyprMod dispatcher maps here (listed in 'legacy').",
+    "name": "hl.dsp path. Stored as bind.dispatcher.name and written by HyprConf.dsp() as hl.dsp.<name>(...).",
+    "id": "Unique key of this entry. Several entries can share one name: they are different argument forms of the same dispatcher (for example focus by direction / by workspace).",
+    "call": "none = no arguments (dispatcher.args = []). args = positional Lua values in the listed order (dispatcher.args = [v1, v2]). table = one Lua table built from the listed args (dispatcher.args = [{ field = value }]); when that table ends up empty, dispatcher.args = [] unless requireTable is true.",
+    "type": "string | int | bool | choice | table. int = whole number. choice = one of choices[].value (values can be strings, numbers or true). table = key/value pairs written as a Lua table (exec_cmd window rules).",
+    "const": "Fixed value, always written, no control shown. It also identifies the entry when reading an existing bind.",
+    "default": "What Hyprland uses when the field is left out (verified). It is also the editor's starting value unless 'initial' is given. A field that is missing from an existing bind is read as this value.",
+    "initial": "Editor starting value when it should differ from Hyprland's default.",
+    "optional": "Leave the field out when it is empty, or when it equals 'default'. Fields without 'optional' are always written.",
+    "numeric": "String field that is written as an integer when the text is a whole number (workspace ids: 3 -> 3, 'e+1' stays a string).",
+    "suggestions": "Quick picks for a string field; free text is still allowed.",
+    "picker": "app = choose from installed apps (DesktopEntries); monitor = names from hyprctl -j monitors; window = selector text such as class:firefox.",
+    "advanced": "Show under 'More options'.",
+    "mouse": "Meant for a mouse button key (mouse:272 / mouse:273 ...).",
+    "caution": "Warning to show under the description.",
+    "legacy": "The Hyprlang dispatcher names HyprMod used for this action (HyprMod parity; not written anywhere)."
+  },
+  "groups": [
+    {
+      "id": "apps",
+      "label": "Apps",
+      "icon": "rocket_launch",
+      "dispatchers": [
+        {
+          "id": "exec_cmd",
+          "name": "exec_cmd",
+          "label": "Run command",
+          "description": "Runs a command through the shell (sh -c).",
+          "call": "args",
+          "legacy": ["exec"],
+          "args": [
+            { "name": "cmd", "label": "Command", "type": "string", "placeholder": "kitty", "picker": "app" },
+            { "name": "rules", "label": "Window rules for the new window", "type": "table", "optional": true, "advanced": true, "hint": "Window rule effects, e.g. float = true. Hyprland finds the window by the process id, so apps that fork may not get them." }
+          ]
+        },
+        {
+          "id": "exec_raw",
+          "name": "exec_raw",
+          "label": "Run raw command",
+          "description": "Runs the command directly, without a shell.",
+          "call": "args",
+          "legacy": ["execr"],
+          "args": [
+            { "name": "cmd", "label": "Command", "type": "string", "placeholder": "kitty", "picker": "app" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "windows",
+      "label": "Windows",
+      "icon": "select_window",
+      "dispatchers": [
+        {
+          "id": "window.close",
+          "name": "window.close",
+          "label": "Close window",
+          "description": "Asks the window to close.",
+          "call": "table",
+          "legacy": ["killactive"],
+          "args": [
+            { "name": "window", "label": "Window", "type": "string", "optional": true, "advanced": true, "picker": "window", "placeholder": "focused window", "hint": "Empty = the focused window. Or class:firefox, title:..., address:0x..., pid:..." }
+          ]
+        },
+        {
+          "id": "window.kill",
+          "name": "window.kill",
+          "label": "Force kill window",
+          "description": "Kills the process that owns the window (SIGKILL).",
+          "call": "table",
+          "legacy": ["forcekillactive"],
+          "args": [
+            { "name": "window", "label": "Window", "type": "string", "optional": true, "advanced": true, "picker": "window", "placeholder": "focused window", "hint": "Empty = the focused window. Or class:firefox, title:..., address:0x..., pid:..." }
+          ]
+        },
+        {
+          "id": "window.float",
+          "name": "window.float",
+          "label": "Toggle floating",
+          "description": "Floats or tiles the window.",
+          "call": "table",
+          "legacy": ["togglefloating", "setfloating", "settiled"],
+          "args": [
+            { "name": "action", "label": "Action", "type": "choice", "default": "toggle", "choices": [ { "value": "toggle", "label": "Toggle" }, { "value": "enable", "label": "Float" }, { "value": "disable", "label": "Tile" } ] },
+            { "name": "window", "label": "Window", "type": "string", "optional": true, "advanced": true, "picker": "window", "placeholder": "focused window", "hint": "Empty = the focused window. Or class:firefox, title:..., address:0x..., pid:..." }
+          ]
+        },
+        {
+          "id": "window.fullscreen",
+          "name": "window.fullscreen",
+          "label": "Toggle fullscreen",
+          "description": "Fullscreen covers the whole screen; maximize keeps gaps and bars.",
+          "call": "table",
+          "legacy": ["fullscreen"],
+          "args": [
+            { "name": "mode", "label": "Mode", "type": "choice", "initial": "fullscreen", "choices": [ { "value": "fullscreen", "label": "Fullscreen" }, { "value": "maximized", "label": "Maximize" } ] },
+            { "name": "action", "label": "Action", "type": "choice", "default": "toggle", "choices": [ { "value": "toggle", "label": "Toggle" }, { "value": "set", "label": "Set" }, { "value": "unset", "label": "Unset" } ] },
+            { "name": "layout_aware", "label": "Let the layout handle it", "type": "bool", "default": true, "optional": true, "advanced": true, "hint": "Off = always use Hyprland's own fullscreen, even in layouts (like scrolling) that have their own." },
+            { "name": "window", "label": "Window", "type": "string", "optional": true, "advanced": true, "picker": "window", "placeholder": "focused window", "hint": "Empty = the focused window. Or class:firefox, title:..., address:0x..., pid:..." }
+          ]
+        },
+        {
+          "id": "window.fullscreen_state",
+          "name": "window.fullscreen_state",
+          "label": "Set fullscreen state",
+          "description": "Sets Hyprland's fullscreen state and the state the app is told separately. Example: Fullscreen + told None stops browsers from entering presentation mode.",
+          "call": "table",
+          "args": [
+            { "name": "internal", "label": "Hyprland state", "type": "choice", "initial": 2, "choices": [ { "value": -1, "label": "Keep current" }, { "value": 0, "label": "None" }, { "value": 1, "label": "Maximized" }, { "value": 2, "label": "Fullscreen" } ] },
+            { "name": "client", "label": "State told to the app", "type": "choice", "initial": 0, "choices": [ { "value": -1, "label": "Keep current" }, { "value": 0, "label": "None" }, { "value": 1, "label": "Maximized" }, { "value": 2, "label": "Fullscreen" } ] },
+            { "name": "action", "label": "Action", "type": "choice", "default": "toggle", "choices": [ { "value": "toggle", "label": "Toggle" }, { "value": "set", "label": "Set" }, { "value": "unset", "label": "Unset" } ] },
+            { "name": "layout_aware", "label": "Let the layout handle it", "type": "bool", "default": true, "optional": true, "advanced": true },
+            { "name": "window", "label": "Window", "type": "string", "optional": true, "advanced": true, "picker": "window", "placeholder": "focused window", "hint": "Empty = the focused window. Or class:firefox, title:..., address:0x..., pid:..." }
+          ]
+        },
+        {
+          "id": "window.pin",
+          "name": "window.pin",
+          "label": "Pin window",
+          "description": "A pinned floating window shows on every workspace.",
+          "call": "table",
+          "legacy": ["pin"],
+          "args": [
+            { "name": "action", "label": "Action", "type": "choice", "default": "toggle", "choices": [ { "value": "toggle", "label": "Toggle" }, { "value": "enable", "label": "Pin" }, { "value": "disable", "label": "Unpin" } ] },
+            { "name": "window", "label": "Window", "type": "string", "optional": true, "advanced": true, "picker": "window", "placeholder": "focused window", "hint": "Empty = the focused window. Or class:firefox, title:..., address:0x..., pid:..." }
+          ]
+        },
+        {
+          "id": "window.pseudo",
+          "name": "window.pseudo",
+          "label": "Toggle pseudo-tiling",
+          "description": "The window keeps its own size inside its tile.",
+          "call": "table",
+          "legacy": ["pseudo"],
+          "args": [
+            { "name": "action", "label": "Action", "type": "choice", "default": "toggle", "choices": [ { "value": "toggle", "label": "Toggle" }, { "value": "enable", "label": "On" }, { "value": "disable", "label": "Off" } ] },
+            { "name": "window", "label": "Window", "type": "string", "optional": true, "advanced": true, "picker": "window", "placeholder": "focused window", "hint": "Empty = the focused window. Or class:firefox, title:..., address:0x..., pid:..." }
+          ]
+        },
+        {
+          "id": "window.center",
+          "name": "window.center",
+          "label": "Center window",
+          "description": "Centers a floating window on the screen.",
+          "call": "table",
+          "legacy": ["centerwindow"],
+          "args": [
+            { "name": "window", "label": "Window", "type": "string", "optional": true, "advanced": true, "picker": "window", "placeholder": "focused window", "hint": "Empty = the focused window. Or class:firefox, title:..., address:0x..., pid:..." }
+          ]
+        },
+        {
+          "id": "layout",
+          "name": "layout",
+          "label": "Layout message",
+          "description": "Sends a message to the current layout, e.g. togglesplit in dwindle.",
+          "call": "args",
+          "legacy": ["layoutmsg", "togglesplit", "swapsplit"],
+          "args": [
+            { "name": "message", "label": "Message", "type": "string", "placeholder": "togglesplit" }
+          ]
+        },
+        {
+          "id": "window.move.direction",
+          "name": "window.move",
+          "label": "Move window",
+          "description": "Moves the window in a direction.",
+          "call": "table",
+          "legacy": ["movewindow", "movewindoworgroup"],
+          "args": [
+            { "name": "direction", "label": "Direction", "type": "choice", "choices": [ { "value": "left", "label": "Left" }, { "value": "right", "label": "Right" }, { "value": "up", "label": "Up" }, { "value": "down", "label": "Down" } ] },
+            { "name": "group_aware", "label": "Move into and out of groups", "type": "bool", "default": false, "optional": true },
+            { "name": "window", "label": "Window", "type": "string", "optional": true, "advanced": true, "picker": "window", "placeholder": "focused window", "hint": "Empty = the focused window. Or class:firefox, title:..., address:0x..., pid:..." }
+          ]
+        },
+        {
+          "id": "window.move.position",
+          "name": "window.move",
+          "label": "Move window by pixels",
+          "description": "Moves a floating window by an amount, or to a position.",
+          "call": "table",
+          "legacy": ["movewindowpixel"],
+          "args": [
+            { "name": "x", "label": "X", "type": "int", "initial": 0 },
+            { "name": "y", "label": "Y", "type": "int", "initial": 0 },
+            { "name": "relative", "label": "By amount (off = to position)", "type": "bool", "default": false, "initial": true },
+            { "name": "window", "label": "Window", "type": "string", "optional": true, "advanced": true, "picker": "window", "placeholder": "focused window", "hint": "Empty = the focused window. Or class:firefox, title:..., address:0x..., pid:..." }
+          ]
+        },
+        {
+          "id": "window.resize.size",
+          "name": "window.resize",
+          "label": "Resize window",
+          "description": "Resizes the window by an amount, or to an exact size.",
+          "call": "table",
+          "legacy": ["resizeactive", "resizewindowpixel"],
+          "args": [
+            { "name": "x", "label": "Width", "type": "int", "initial": 0 },
+            { "name": "y", "label": "Height", "type": "int", "initial": 0 },
+            { "name": "relative", "label": "By amount (off = exact size)", "type": "bool", "default": false, "initial": true },
+            { "name": "window", "label": "Window", "type": "string", "optional": true, "advanced": true, "picker": "window", "placeholder": "focused window", "hint": "Empty = the focused window. Or class:firefox, title:..., address:0x..., pid:..." }
+          ]
+        },
+        {
+          "id": "window.swap.direction",
+          "name": "window.swap",
+          "label": "Swap window",
+          "description": "Swaps the window with its neighbour in a direction.",
+          "call": "table",
+          "legacy": ["swapwindow"],
+          "args": [
+            { "name": "direction", "label": "Direction", "type": "choice", "choices": [ { "value": "left", "label": "Left" }, { "value": "right", "label": "Right" }, { "value": "up", "label": "Up" }, { "value": "down", "label": "Down" } ] }
+          ]
+        },
+        {
+          "id": "window.swap.next",
+          "name": "window.swap",
+          "label": "Swap with next",
+          "description": "Swaps the window with the next one.",
+          "call": "table",
+          "legacy": ["swapnext"],
+          "args": [
+            { "name": "next", "type": "bool", "const": true }
+          ]
+        },
+        {
+          "id": "window.swap.prev",
+          "name": "window.swap",
+          "label": "Swap with previous",
+          "description": "Swaps the window with the previous one.",
+          "call": "table",
+          "args": [
+            { "name": "prev", "type": "bool", "const": true }
+          ]
+        },
+        {
+          "id": "window.swap.target",
+          "name": "window.swap",
+          "label": "Swap with a window",
+          "description": "Swaps the focused window with another window.",
+          "call": "table",
+          "args": [
+            { "name": "target", "label": "Other window", "type": "string", "picker": "window", "placeholder": "class:firefox" }
+          ]
+        },
+        {
+          "id": "window.drag",
+          "name": "window.drag",
+          "label": "Move window with the mouse",
+          "description": "Drag to move the window while the keys are held. Use with a mouse button, e.g. SUPER + mouse:272.",
+          "call": "none",
+          "mouse": true,
+          "legacy": ["movewindow (bindm)"],
+          "args": []
+        },
+        {
+          "id": "window.resize.mouse",
+          "name": "window.resize",
+          "label": "Resize window with the mouse",
+          "description": "Drag to resize the window while the keys are held. Use with a mouse button, e.g. SUPER + mouse:273.",
+          "call": "table",
+          "mouse": true,
+          "legacy": ["resizewindow (bindm)"],
+          "args": [
+            { "name": "keep_aspect_ratio", "label": "Keep aspect ratio", "type": "bool", "default": false, "optional": true }
+          ]
+        },
+        {
+          "id": "window.alter_zorder",
+          "name": "window.alter_zorder",
+          "label": "Raise or lower window",
+          "description": "Puts a floating window on top of, or below, the others.",
+          "call": "table",
+          "legacy": ["alterzorder"],
+          "args": [
+            { "name": "mode", "label": "Where", "type": "choice", "choices": [ { "value": "top", "label": "Top" }, { "value": "bottom", "label": "Bottom" } ] },
+            { "name": "window", "label": "Window", "type": "string", "optional": true, "advanced": true, "picker": "window", "placeholder": "focused window", "hint": "Empty = the focused window. Or class:firefox, title:..., address:0x..., pid:..." }
+          ]
+        },
+        {
+          "id": "window.bring_to_top",
+          "name": "window.bring_to_top",
+          "label": "Bring window to top",
+          "description": "Raises the focused floating window above the others.",
+          "call": "none",
+          "legacy": ["bringactivetotop"],
+          "args": []
+        },
+        {
+          "id": "window.set_prop",
+          "name": "window.set_prop",
+          "label": "Set window property",
+          "description": "Sets a dynamic window-rule property, e.g. no_anim = 1.",
+          "call": "table",
+          "legacy": ["setprop"],
+          "args": [
+            { "name": "prop", "label": "Property", "type": "string", "placeholder": "no_anim" },
+            { "name": "value", "label": "Value", "type": "string", "placeholder": "1" },
+            { "name": "window", "label": "Window", "type": "string", "optional": true, "advanced": true, "picker": "window", "placeholder": "focused window", "hint": "Empty = the focused window. Or class:firefox, title:..., address:0x..., pid:..." }
+          ]
+        },
+        {
+          "id": "window.tag",
+          "name": "window.tag",
+          "label": "Tag window",
+          "description": "Adds a tag that window rules can match.",
+          "call": "table",
+          "legacy": ["tagwindow"],
+          "args": [
+            { "name": "tag", "label": "Tag", "type": "string", "placeholder": "work" },
+            { "name": "window", "label": "Window", "type": "string", "optional": true, "advanced": true, "picker": "window", "placeholder": "focused window", "hint": "Empty = the focused window. Or class:firefox, title:..., address:0x..., pid:..." }
+          ]
+        },
+        {
+          "id": "window.clear_tags",
+          "name": "window.clear_tags",
+          "label": "Clear window tags",
+          "description": "Removes all tags from the window.",
+          "call": "table",
+          "args": [
+            { "name": "window", "label": "Window", "type": "string", "optional": true, "advanced": true, "picker": "window", "placeholder": "focused window", "hint": "Empty = the focused window. Or class:firefox, title:..., address:0x..., pid:..." }
+          ]
+        },
+        {
+          "id": "window.signal",
+          "name": "window.signal",
+          "label": "Send signal to window",
+          "description": "Sends a POSIX signal to the window's process.",
+          "call": "table",
+          "legacy": ["signal", "signalwindow"],
+          "args": [
+            { "name": "signal", "label": "Signal number", "type": "int", "initial": 15, "hint": "15 = TERM, 9 = KILL" },
+            { "name": "window", "label": "Window", "type": "string", "optional": true, "advanced": true, "picker": "window", "placeholder": "focused window", "hint": "Empty = the focused window. Or class:firefox, title:..., address:0x..., pid:..." }
+          ]
+        },
+        {
+          "id": "window.toggle_swallow",
+          "name": "window.toggle_swallow",
+          "label": "Toggle swallowed windows",
+          "description": "Shows or hides windows that were swallowed (misc:enable_swallow).",
+          "call": "none",
+          "legacy": ["toggleswallow"],
+          "args": []
+        }
+      ]
+    },
+    {
+      "id": "workspaces",
+      "label": "Workspaces",
+      "icon": "grid_view",
+      "dispatchers": [
+        {
+          "id": "focus.workspace",
+          "name": "focus",
+          "label": "Switch workspace",
+          "description": "Goes to a workspace.",
+          "call": "table",
+          "legacy": ["workspace"],
+          "args": [
+            { "name": "workspace", "label": "Workspace", "type": "string", "numeric": true, "placeholder": "1", "suggestions": [
+              { "value": "1", "label": "Workspace 1" }, { "value": "2", "label": "Workspace 2" }, { "value": "3", "label": "Workspace 3" }, { "value": "4", "label": "Workspace 4" }, { "value": "5", "label": "Workspace 5" },
+              { "value": "6", "label": "Workspace 6" }, { "value": "7", "label": "Workspace 7" }, { "value": "8", "label": "Workspace 8" }, { "value": "9", "label": "Workspace 9" }, { "value": "10", "label": "Workspace 10" },
+              { "value": "+1", "label": "Next (by number)" }, { "value": "-1", "label": "Previous (by number)" },
+              { "value": "e+1", "label": "Next existing" }, { "value": "e-1", "label": "Previous existing" },
+              { "value": "m+1", "label": "Next on this monitor" }, { "value": "m-1", "label": "Previous on this monitor" },
+              { "value": "previous", "label": "Last visited" }, { "value": "empty", "label": "First empty" } ] }
+          ]
+        },
+        {
+          "id": "focus.workspace_here",
+          "name": "focus",
+          "label": "Focus workspace on current monitor",
+          "description": "Brings the workspace to the monitor you are on.",
+          "call": "table",
+          "legacy": ["focusworkspaceoncurrentmonitor"],
+          "args": [
+            { "name": "workspace", "label": "Workspace", "type": "string", "numeric": true, "placeholder": "1", "suggestions": [
+              { "value": "1", "label": "Workspace 1" }, { "value": "2", "label": "Workspace 2" }, { "value": "3", "label": "Workspace 3" }, { "value": "4", "label": "Workspace 4" }, { "value": "5", "label": "Workspace 5" },
+              { "value": "6", "label": "Workspace 6" }, { "value": "7", "label": "Workspace 7" }, { "value": "8", "label": "Workspace 8" }, { "value": "9", "label": "Workspace 9" }, { "value": "10", "label": "Workspace 10" },
+              { "value": "previous", "label": "Last visited" }, { "value": "empty", "label": "First empty" } ] },
+            { "name": "on_current_monitor", "type": "bool", "const": true }
+          ]
+        },
+        {
+          "id": "window.move.workspace",
+          "name": "window.move",
+          "label": "Move window to workspace",
+          "description": "Sends the window to a workspace. Turn off 'Follow' to stay where you are (HyprMod's 'Move window silently').",
+          "call": "table",
+          "legacy": ["movetoworkspace", "movetoworkspacesilent"],
+          "args": [
+            { "name": "workspace", "label": "Workspace", "type": "string", "numeric": true, "placeholder": "1", "suggestions": [
+              { "value": "1", "label": "Workspace 1" }, { "value": "2", "label": "Workspace 2" }, { "value": "3", "label": "Workspace 3" }, { "value": "4", "label": "Workspace 4" }, { "value": "5", "label": "Workspace 5" },
+              { "value": "6", "label": "Workspace 6" }, { "value": "7", "label": "Workspace 7" }, { "value": "8", "label": "Workspace 8" }, { "value": "9", "label": "Workspace 9" }, { "value": "10", "label": "Workspace 10" },
+              { "value": "+1", "label": "Next (by number)" }, { "value": "-1", "label": "Previous (by number)" },
+              { "value": "e+1", "label": "Next existing" }, { "value": "e-1", "label": "Previous existing" },
+              { "value": "previous", "label": "Last visited" }, { "value": "empty", "label": "First empty" },
+              { "value": "special:magic", "label": "Special workspace 'magic'" } ] },
+            { "name": "follow", "label": "Follow the window", "type": "bool", "default": true },
+            { "name": "window", "label": "Window", "type": "string", "optional": true, "advanced": true, "picker": "window", "placeholder": "focused window", "hint": "Empty = the focused window. Or class:firefox, title:..., address:0x..., pid:..." }
+          ]
+        },
+        {
+          "id": "workspace.toggle_special",
+          "name": "workspace.toggle_special",
+          "label": "Toggle scratchpad",
+          "description": "Shows or hides a special workspace (scratchpad). Write the name without 'special:'.",
+          "call": "args",
+          "legacy": ["togglespecialworkspace"],
+          "args": [
+            { "name": "name", "label": "Name", "type": "string", "placeholder": "magic" }
+          ]
+        },
+        {
+          "id": "workspace.move",
+          "name": "workspace.move",
+          "label": "Move workspace to monitor",
+          "description": "Moves a workspace (empty = the current one) to another monitor.",
+          "call": "table",
+          "legacy": ["movecurrentworkspacetomonitor", "moveworkspacetomonitor"],
+          "args": [
+            { "name": "monitor", "label": "Monitor", "type": "string", "picker": "monitor", "placeholder": "DP-1", "suggestions": [ { "value": "left", "label": "Monitor to the left" }, { "value": "right", "label": "Monitor to the right" }, { "value": "up", "label": "Monitor above" }, { "value": "down", "label": "Monitor below" } ] },
+            { "name": "workspace", "label": "Workspace", "type": "string", "numeric": true, "optional": true, "placeholder": "current" }
+          ]
+        },
+        {
+          "id": "workspace.swap_monitors",
+          "name": "workspace.swap_monitors",
+          "label": "Swap workspaces between monitors",
+          "description": "Swaps the workspaces shown on two monitors.",
+          "call": "table",
+          "legacy": ["swapactiveworkspaces"],
+          "args": [
+            { "name": "monitor1", "label": "First monitor", "type": "string", "picker": "monitor", "placeholder": "DP-1" },
+            { "name": "monitor2", "label": "Second monitor", "type": "string", "picker": "monitor", "placeholder": "DP-2" }
+          ]
+        },
+        {
+          "id": "workspace.rename",
+          "name": "workspace.rename",
+          "label": "Rename workspace",
+          "description": "Changes the shown name of a workspace. Binds still refer to it by its original name or number.",
+          "call": "table",
+          "legacy": ["renameworkspace"],
+          "args": [
+            { "name": "workspace", "label": "Workspace", "type": "string", "numeric": true, "placeholder": "1" },
+            { "name": "name", "label": "New name", "type": "string", "optional": true, "placeholder": "Web" }
+          ]
+        },
+        {
+          "id": "workspace.change_id",
+          "name": "workspace.change_id",
+          "label": "Change workspace number",
+          "description": "Gives a workspace a new id.",
+          "call": "table",
+          "args": [
+            { "name": "workspace", "label": "Workspace", "type": "string", "numeric": true, "placeholder": "1" },
+            { "name": "id", "label": "New id", "type": "int", "initial": 1 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "focus",
+      "label": "Focus",
+      "icon": "center_focus_strong",
+      "dispatchers": [
+        {
+          "id": "focus.direction",
+          "name": "focus",
+          "label": "Move focus",
+          "description": "Focuses the next window in a direction.",
+          "call": "table",
+          "legacy": ["movefocus"],
+          "args": [
+            { "name": "direction", "label": "Direction", "type": "choice", "choices": [ { "value": "left", "label": "Left" }, { "value": "right", "label": "Right" }, { "value": "up", "label": "Up" }, { "value": "down", "label": "Down" } ] }
+          ]
+        },
+        {
+          "id": "window.cycle_next",
+          "name": "window.cycle_next",
+          "label": "Cycle focus",
+          "description": "Focuses the next (or previous) window on the workspace.",
+          "call": "table",
+          "legacy": ["cyclenext"],
+          "args": [
+            { "name": "next", "label": "Forward (off = backward)", "type": "bool", "default": true },
+            { "name": "tiled", "label": "Only tiled windows", "type": "bool", "default": false, "optional": true },
+            { "name": "floating", "label": "Only floating windows", "type": "bool", "default": false, "optional": true },
+            { "name": "window", "label": "Start from window", "type": "string", "optional": true, "advanced": true, "picker": "window", "placeholder": "focused window" }
+          ]
+        },
+        {
+          "id": "focus.last",
+          "name": "focus",
+          "label": "Focus last window",
+          "description": "Switches between the current and the previously focused window.",
+          "call": "table",
+          "legacy": ["focuscurrentorlast"],
+          "args": [
+            { "name": "last", "type": "bool", "const": true }
+          ]
+        },
+        {
+          "id": "focus.urgent_or_last",
+          "name": "focus",
+          "label": "Focus urgent or last window",
+          "description": "Focuses the window asking for attention, else the previous one.",
+          "call": "table",
+          "legacy": ["focusurgentorlast"],
+          "args": [
+            { "name": "urgent_or_last", "type": "bool", "const": true }
+          ]
+        },
+        {
+          "id": "focus.window",
+          "name": "focus",
+          "label": "Focus a window",
+          "description": "Focuses a specific window.",
+          "call": "table",
+          "legacy": ["focuswindow"],
+          "args": [
+            { "name": "window", "label": "Window", "type": "string", "picker": "window", "placeholder": "class:firefox" }
+          ]
+        },
+        {
+          "id": "focus.monitor",
+          "name": "focus",
+          "label": "Focus monitor",
+          "description": "Moves focus to another monitor.",
+          "call": "table",
+          "legacy": ["focusmonitor"],
+          "args": [
+            { "name": "monitor", "label": "Monitor", "type": "string", "picker": "monitor", "placeholder": "DP-1", "suggestions": [ { "value": "left", "label": "Monitor to the left" }, { "value": "right", "label": "Monitor to the right" }, { "value": "up", "label": "Monitor above" }, { "value": "down", "label": "Monitor below" } ] }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "groups",
+      "label": "Groups",
+      "icon": "tab",
+      "dispatchers": [
+        {
+          "id": "group.toggle",
+          "name": "group.toggle",
+          "label": "Toggle group",
+          "description": "Turns the window into a tabbed group, or ungroups it.",
+          "call": "table",
+          "legacy": ["togglegroup"],
+          "args": [
+            { "name": "window", "label": "Window", "type": "string", "optional": true, "advanced": true, "picker": "window", "placeholder": "focused window" }
+          ]
+        },
+        {
+          "id": "group.next",
+          "name": "group.next",
+          "label": "Next window in group",
+          "description": "Switches to the next tab of the group.",
+          "call": "table",
+          "legacy": ["changegroupactive f"],
+          "args": [
+            { "name": "window", "label": "Window", "type": "string", "optional": true, "advanced": true, "picker": "window", "placeholder": "focused window" }
+          ]
+        },
+        {
+          "id": "group.prev",
+          "name": "group.prev",
+          "label": "Previous window in group",
+          "description": "Switches to the previous tab of the group.",
+          "call": "table",
+          "legacy": ["changegroupactive b"],
+          "args": [
+            { "name": "window", "label": "Window", "type": "string", "optional": true, "advanced": true, "picker": "window", "placeholder": "focused window" }
+          ]
+        },
+        {
+          "id": "group.active",
+          "name": "group.active",
+          "label": "Go to group tab",
+          "description": "Switches to a tab of the group by its position.",
+          "call": "table",
+          "legacy": ["changegroupactive N"],
+          "args": [
+            { "name": "index", "label": "Position", "type": "int", "initial": 1 },
+            { "name": "window", "label": "Window", "type": "string", "optional": true, "advanced": true, "picker": "window", "placeholder": "focused window" }
+          ]
+        },
+        {
+          "id": "group.move_window",
+          "name": "group.move_window",
+          "label": "Reorder in group",
+          "description": "Moves the tab forward or backward in the group.",
+          "call": "table",
+          "legacy": ["movegroupwindow"],
+          "args": [
+            { "name": "forward", "label": "Forward (off = backward)", "type": "bool", "default": true, "optional": true },
+            { "name": "window", "label": "Window", "type": "string", "optional": true, "advanced": true, "picker": "window", "placeholder": "focused window" }
+          ]
+        },
+        {
+          "id": "window.move.into_group",
+          "name": "window.move",
+          "label": "Move into group",
+          "description": "Moves the window into the group in a direction.",
+          "call": "table",
+          "legacy": ["moveintogroup"],
+          "args": [
+            { "name": "into_group", "label": "Direction", "type": "choice", "choices": [ { "value": "left", "label": "Left" }, { "value": "right", "label": "Right" }, { "value": "up", "label": "Up" }, { "value": "down", "label": "Down" } ] },
+            { "name": "window", "label": "Window", "type": "string", "optional": true, "advanced": true, "picker": "window", "placeholder": "focused window" }
+          ]
+        },
+        {
+          "id": "window.move.into_or_create_group",
+          "name": "window.move",
+          "label": "Move into group or make one",
+          "description": "Moves the window into the group in a direction; makes a group if there is none.",
+          "call": "table",
+          "args": [
+            { "name": "into_or_create_group", "label": "Direction", "type": "choice", "choices": [ { "value": "left", "label": "Left" }, { "value": "right", "label": "Right" }, { "value": "up", "label": "Up" }, { "value": "down", "label": "Down" } ] },
+            { "name": "window", "label": "Window", "type": "string", "optional": true, "advanced": true, "picker": "window", "placeholder": "focused window" }
+          ]
+        },
+        {
+          "id": "window.move.out_of_group",
+          "name": "window.move",
+          "label": "Remove from group",
+          "description": "Takes the window out of its group.",
+          "call": "table",
+          "legacy": ["moveoutofgroup"],
+          "args": [
+            { "name": "out_of_group", "label": "Direction", "type": "choice", "initial": true, "choices": [ { "value": true, "label": "Any" }, { "value": "left", "label": "Left" }, { "value": "right", "label": "Right" }, { "value": "up", "label": "Up" }, { "value": "down", "label": "Down" } ] },
+            { "name": "window", "label": "Window", "type": "string", "optional": true, "advanced": true, "picker": "window", "placeholder": "focused window" }
+          ]
+        },
+        {
+          "id": "group.lock",
+          "name": "group.lock",
+          "label": "Lock all groups",
+          "description": "Locked groups accept no new windows.",
+          "call": "table",
+          "legacy": ["lockgroups"],
+          "args": [
+            { "name": "action", "label": "Action", "type": "choice", "default": "toggle", "choices": [ { "value": "toggle", "label": "Toggle" }, { "value": "enable", "label": "Lock" }, { "value": "disable", "label": "Unlock" } ] }
+          ]
+        },
+        {
+          "id": "group.lock_active",
+          "name": "group.lock_active",
+          "label": "Lock active group",
+          "description": "Locks only the focused group.",
+          "call": "table",
+          "legacy": ["lockactivegroup"],
+          "args": [
+            { "name": "action", "label": "Action", "type": "choice", "default": "toggle", "choices": [ { "value": "toggle", "label": "Toggle" }, { "value": "enable", "label": "Lock" }, { "value": "disable", "label": "Unlock" } ] }
+          ]
+        },
+        {
+          "id": "window.deny_from_group",
+          "name": "window.deny_from_group",
+          "label": "Deny window from group",
+          "description": "Stops the window from joining or becoming a group.",
+          "call": "table",
+          "legacy": ["denywindowfromgroup"],
+          "args": [
+            { "name": "action", "label": "Action", "type": "choice", "default": "toggle", "choices": [ { "value": "toggle", "label": "Toggle" }, { "value": "enable", "label": "Deny" }, { "value": "disable", "label": "Allow" } ] }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "session",
+      "label": "Session",
+      "icon": "power_settings_new",
+      "dispatchers": [
+        {
+          "id": "global",
+          "name": "global",
+          "label": "Global shortcut",
+          "description": "Triggers a shortcut an app registered (e.g. island:launcher for this shell).",
+          "call": "args",
+          "legacy": ["global"],
+          "args": [
+            { "name": "id", "label": "Shortcut id", "type": "string", "placeholder": "app:action" }
+          ]
+        },
+        {
+          "id": "submap",
+          "name": "submap",
+          "label": "Enter submap",
+          "description": "Switches to a submap (a separate set of keys). 'reset' goes back to the normal keys.",
+          "call": "args",
+          "legacy": ["submap"],
+          "args": [
+            { "name": "name", "label": "Submap", "type": "string", "placeholder": "resize", "suggestions": [ { "value": "reset", "label": "reset (back to normal keys)" } ] }
+          ]
+        },
+        {
+          "id": "pass",
+          "name": "pass",
+          "label": "Pass key to window",
+          "description": "Sends this key press to a window even when it is not focused.",
+          "call": "table",
+          "legacy": ["pass"],
+          "args": [
+            { "name": "window", "label": "Window", "type": "string", "picker": "window", "placeholder": "class:^(com.obsproject.Studio)$" }
+          ]
+        },
+        {
+          "id": "dpms",
+          "name": "dpms",
+          "label": "Screen on/off",
+          "description": "Turns monitors off or on (power saving, not unplugging).",
+          "caution": "Hyprland advises not to bind this directly to a key; it can misbehave.",
+          "call": "table",
+          "legacy": ["dpms"],
+          "args": [
+            { "name": "action", "label": "Action", "type": "choice", "default": "toggle", "choices": [ { "value": "toggle", "label": "Toggle" }, { "value": "enable", "label": "On" }, { "value": "disable", "label": "Off" } ] },
+            { "name": "monitor", "label": "Monitor", "type": "string", "optional": true, "picker": "monitor", "placeholder": "all monitors" }
+          ]
+        },
+        {
+          "id": "force_renderer_reload",
+          "name": "force_renderer_reload",
+          "label": "Reload renderer",
+          "description": "Reloads the renderer on all monitors.",
+          "call": "none",
+          "legacy": ["forcerendererreload"],
+          "args": []
+        },
+        {
+          "id": "release_input_capture",
+          "name": "release_input_capture",
+          "label": "Release input capture",
+          "description": "Ends any app's input capture session.",
+          "call": "none",
+          "args": []
+        },
+        {
+          "id": "exit",
+          "name": "exit",
+          "label": "Exit Hyprland",
+          "description": "Quits Hyprland at once.",
+          "caution": "Hyprland recommends hyprshutdown instead (it closes apps first).",
+          "call": "none",
+          "legacy": ["exit"],
+          "args": []
+        }
+      ]
+    },
+    {
+      "id": "other",
+      "label": "Other",
+      "icon": "more_horiz",
+      "dispatchers": [
+        {
+          "id": "send_shortcut",
+          "name": "send_shortcut",
+          "label": "Send a shortcut",
+          "description": "Sends a different key combination to a window.",
+          "call": "table",
+          "legacy": ["sendshortcut"],
+          "args": [
+            { "name": "mods", "label": "Modifiers", "type": "string", "placeholder": "CTRL" },
+            { "name": "key", "label": "Key", "type": "string", "placeholder": "C" },
+            { "name": "window", "label": "Window", "type": "string", "optional": true, "picker": "window", "placeholder": "focused window" }
+          ]
+        },
+        {
+          "id": "send_key_state",
+          "name": "send_key_state",
+          "label": "Send key down/up",
+          "description": "Like 'Send a shortcut', but you choose key down, up or repeat.",
+          "call": "table",
+          "legacy": ["sendkeystate"],
+          "args": [
+            { "name": "mods", "label": "Modifiers", "type": "string", "placeholder": "CTRL" },
+            { "name": "key", "label": "Key", "type": "string", "placeholder": "C" },
+            { "name": "state", "label": "State", "type": "choice", "choices": [ { "value": "down", "label": "Down" }, { "value": "up", "label": "Up" }, { "value": "repeat", "label": "Repeat" } ] },
+            { "name": "window", "label": "Window", "type": "string", "optional": true, "picker": "window", "placeholder": "focused window" }
+          ]
+        },
+        {
+          "id": "cursor.move",
+          "name": "cursor.move",
+          "label": "Move cursor",
+          "description": "Moves the cursor to a position on the desktop.",
+          "call": "table",
+          "legacy": ["movecursor"],
+          "args": [
+            { "name": "x", "label": "X", "type": "int", "initial": 0 },
+            { "name": "y", "label": "Y", "type": "int", "initial": 0 }
+          ]
+        },
+        {
+          "id": "cursor.move_to_corner",
+          "name": "cursor.move_to_corner",
+          "label": "Move cursor to window corner",
+          "description": "Moves the cursor to a corner of the window (Hyprland numbers them 0 to 3).",
+          "call": "table",
+          "legacy": ["movecursortocorner"],
+          "args": [
+            { "name": "corner", "label": "Corner", "type": "choice", "choices": [ { "value": 0, "label": "0" }, { "value": 1, "label": "1" }, { "value": 2, "label": "2" }, { "value": 3, "label": "3" } ] },
+            { "name": "window", "label": "Window", "type": "string", "optional": true, "advanced": true, "picker": "window", "placeholder": "focused window" }
+          ]
+        },
+        {
+          "id": "event",
+          "name": "event",
+          "label": "Send IPC event",
+          "description": "Sends a custom event to Hyprland's event socket (socket2) for scripts to react to.",
+          "call": "args",
+          "legacy": ["event"],
+          "args": [
+            { "name": "data", "label": "Event text", "type": "string", "placeholder": "my-event" }
+          ]
+        },
+        {
+          "id": "force_idle",
+          "name": "force_idle",
+          "label": "Force idle",
+          "description": "Sets all idle timers to this many seconds, ignoring idle inhibitors, until the next activity.",
+          "caution": "Hyprland advises not to bind this directly to a key.",
+          "call": "args",
+          "legacy": ["forceidle"],
+          "args": [
+            { "name": "seconds", "label": "Seconds", "type": "int", "initial": 300 }
+          ]
+        },
+        {
+          "id": "no_op",
+          "name": "no_op",
+          "label": "Do nothing",
+          "description": "Does nothing. Useful to block a key combination.",
+          "call": "none",
+          "legacy": ["noop"],
+          "args": []
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+-- Your own Hyprland lines. Updates never touch this file, and it is loaded last.
+-- After saving, apply them with: hyprctl reload
+-- All options: https://wiki.hypr.land
+--
+-- Examples (remove the two dashes to use one):
+-- hl.bind("SUPER + B", hl.dsp.exec_cmd("firefox"))
+-- hl.on("hyprland.start", function() hl.exec_cmd("discord") end)

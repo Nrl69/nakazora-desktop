@@ -1,0 +1,9 @@
+#!/bin/sh
+# Starts Hyprland with jemalloc, which gives freed memory back to the system at once.
+# hypr/hyprland/env.lua clears both variables again for the apps started from it.
+export LD_PRELOAD=/usr/lib/libjemalloc.so.2
+export MALLOC_CONF=narenas:1,tcache_max:1024,dirty_decay_ms:0,muzzy_decay_ms:0,thp:never
+[ -e "$LD_PRELOAD" ] || unset LD_PRELOAD MALLOC_CONF
+# the driver reads this when it is loaded, before Hyprland reads its settings (see env.lua)
+[ "$NAKAZORA_GPU" = nvidia ] && export __GL_4718a5=0
+exec /usr/bin/Hyprland "$@"

@@ -1,0 +1,12 @@
+# The types of this folder, for ../KeybindsPage.qml. Quickshell only finds them through this file, because the
+# page is loaded by address and Quickshell does not scan the folders of such pages. List every new .qml here.
+ArgRow 1.0 ArgRow.qml
+BindEditor 1.0 BindEditor.qml
+ExistingRow 1.0 ExistingRow.qml
+Hint 1.0 Hint.qml
+HyprQueries 1.0 HyprQueries.qml
+KeyRecorder 1.0 KeyRecorder.qml
+LiveField 1.0 LiveField.qml
+Note 1.0 Note.qml
+OwnRow 1.0 OwnRow.qml
+RowAction 1.0 RowAction.qml

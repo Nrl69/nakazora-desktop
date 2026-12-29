@@ -1,0 +1,674 @@
+#!/usr/bin/env python3
+"""Nakazora: updates, going back to the previous version, and removal.
+
+  nakazora status       version and last update check
+  nakazora update       look for an update and install it now
+  nakazora rollback     go back to the previous version
+  nakazora uninstall    remove Nakazora from this account
+
+Every version lives in its own folder, ~/.local/share/nakazora/versions/<version>. The link "current" points
+at the one in use, so changing the version is one atomic step and the previous one stays ready.
+"""
+import fcntl
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+from contextlib import contextmanager
+from pathlib import Path
+
+HOME = Path.home()
+CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config")
+STATE_HOME = Path(os.environ.get("XDG_STATE_HOME") or HOME / ".local/state")
+DATA = HOME / ".local/share"
+BASE = DATA / "nakazora"
+VERSIONS = BASE / "versions"
+CURRENT = BASE / "current"
+SETTINGS = CONFIG / "nakazora"
+STATE_DIR = STATE_HOME / "nakazora"
+STATE = STATE_DIR / "state.json"
+SHELL_STATE = STATE_HOME / "quickshell/by-shell/nakazora"
+RELEASES = os.environ.get("NAKAZORA_RELEASES", "https://github.com/Nrl69/nakazora-desktop/releases")
+ROOT_FILES = ("/usr/local/bin/nakazora", "/usr/local/bin/nakazora-session",
+              "/usr/local/share/wayland-sessions/nakazora.desktop")
+TIMERS = ("nakazora-update.timer", "nakazora-monitor-record.timer")   # hypr/hyprland/execs.lua starts them
+
+CHECK_EVERY = 6 * 3600
+MAX_DOWNLOAD = 300 * 1024 * 1024
+STARTS = 45     # seconds the shell gets to answer after it was started
+SETTLES = 15    # seconds after which it has to answer again
+VERSION = re.compile(r"\d+\.\d+\.\d+")
+
+
+class Problem(Exception):
+    """Something the person can be told in one sentence."""
+
+
+# ── small helpers ──────────────────────────────────────────────
+
+def run(*cmd, **kwargs):
+    kwargs.setdefault("capture_output", True)
+    kwargs.setdefault("text", True)
+    kwargs.setdefault("timeout", 60)
+    try:
+        return subprocess.run([str(c) for c in cmd], **kwargs)
+    except (OSError, subprocess.TimeoutExpired) as error:
+        return subprocess.CompletedProcess(cmd, 127, "", str(error))
+
+
+def log(text):
+    print(text, flush=True)
+
+
+def notify(title, text, urgency="normal"):
+    run("notify-send", "-a", "Nakazora", "-u", urgency, "-i", "nakazora", title, text, timeout=10)
+
+
+def write(path, text, mode=0o644):
+    """Replaces a file in one step, so nobody ever reads half of it."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(f".{path.name}.{os.getpid()}")
+    temporary.write_text(text, encoding="utf-8")
+    temporary.chmod(mode)
+    temporary.replace(path)
+
+
+def load():
+    try:
+        state = json.loads(STATE.read_text(encoding="utf-8"))
+        return state if isinstance(state, dict) else {}
+    except FileNotFoundError:
+        return {}
+    except ValueError:
+        log("the state file was damaged and is written again")
+        return {}
+
+
+def save(state):
+    write(STATE, json.dumps(state, indent=2) + "\n")
+
+
+@contextmanager
+def locked(wait=True):
+    """One nakazora command changes things at a time."""
+    STATE_DIR.mkdir(parents=True, exist_ok=True)
+    with open(STATE_DIR / "lock", "w", encoding="utf-8") as handle:
+        try:
+            fcntl.flock(handle, fcntl.LOCK_EX | (0 if wait else fcntl.LOCK_NB))
+        except BlockingIOError:
+            raise Problem("Another Nakazora update is running right now.") from None
+        yield
+
+
+def key(version):
+    return tuple(int(part) for part in version.split("."))
+
+
+def installed():
+    """The version "current" points at, or None."""
+    try:
+        name = os.readlink(CURRENT).rstrip("/").rsplit("/", 1)[-1]
+    except OSError:
+        return None
+    return name if VERSION.fullmatch(name) else None
+
+
+def available(version):
+    return bool(version) and (VERSIONS / version / "shell/shell.qml").is_file()
+
+
+# ── the running desktop ────────────────────────────────────────
+
+def ipc(*args, timeout=5):
+    """Asks the running shell something. None when it doesn't answer."""
+    answer = run("qs", "-p", CURRENT / "shell", "ipc", "--any-display", "call", *args, timeout=timeout)
+    return answer.stdout.strip() if answer.returncode == 0 else None
+
+
+def desktop_running():
+    return bool(os.environ.get("HYPRLAND_INSTANCE_SIGNATURE")) and run("hyprctl", "version", timeout=5).returncode == 0
+
+
+def settings_errors(folder):
+    """Mistakes Hyprland finds in the settings of a version. Those in the person's own files don't count."""
+    answer = run("Hyprland", "--verify-config", "-c", folder / "hypr/hyprland.lua", timeout=30)
+    return [line for line in answer.stdout.splitlines() if line.startswith(str(folder))]
+
+
+def restart_shell():
+    run(CURRENT / "bin/nakazora-shell", "restart", timeout=10)
+
+
+def shell_works():
+    """True once the shell answers and still answers a little later."""
+    end = time.monotonic() + STARTS
+    while ipc("island", "state") is None:
+        if time.monotonic() > end:
+            return False
+        time.sleep(1)
+    time.sleep(SETTLES)
+    return ipc("island", "state") is not None
+
+
+# ── versions ───────────────────────────────────────────────────
+
+def switch(version):
+    temporary = BASE / f".current.{os.getpid()}"
+    temporary.unlink(missing_ok=True)
+    temporary.symlink_to(f"versions/{version}")
+    temporary.replace(CURRENT)
+    sync(version)
+
+
+def clean_up(state):
+    keep = {installed(), state.get("previous"), state.get("staged")}
+    for folder in VERSIONS.iterdir():
+        if folder.name not in keep:
+            shutil.rmtree(folder, ignore_errors=True)
+
+
+def go_back(state, reason):
+    """Returns to the previous version and never installs the current one again by itself."""
+    broken, previous = installed(), state.get("previous")
+    if not available(previous):
+        raise Problem("There is no previous version to go back to.")
+    switch(previous)
+    state["bad"] = sorted({*state.get("bad", []), broken})
+    state["problem"] = f"{broken}: {reason}"
+    state.pop("trial", None)
+    state.pop("previous", None)
+    save(state)
+    log(f"back to {previous} ({broken}: {reason})")
+    return broken, previous
+
+
+def put_in_place(state):
+    """Changes the running desktop to the downloaded version, or back if it doesn't work."""
+    old, new = installed(), state["staged"]
+    state.update(previous=old, trial={"version": new, "starts": 0})
+    state.pop("staged")
+    save(state)
+    switch(new)
+    run("hyprctl", "reload", timeout=10)
+    restart_shell()
+    if shell_works():
+        confirm(state)
+        return True
+    go_back(state, "the shell did not start")
+    run("hyprctl", "reload", timeout=10)
+    restart_shell()
+    shell_works()
+    notify("The update was undone", f"Version {new} didn't work here, so Nakazora went back to {old}.")
+    return False
+
+
+def confirm(state):
+    version = installed()
+    state.pop("trial", None)
+    state.pop("problem", None)
+    state["updated"] = int(time.time())
+    save(state)
+    clean_up(state)
+    log(f"now on {version}")
+    notify(f"Nakazora {version}", state.get("notes") or "Nakazora was updated.", "low")
+
+
+# ── looking for updates ────────────────────────────────────────
+
+def download(url, path, limit):
+    request = urllib.request.Request(url, headers={"User-Agent": "nakazora-desktop"})
+    done = 0
+    with urllib.request.urlopen(request, timeout=30) as answer, open(path, "wb") as out:
+        while chunk := answer.read(1 << 18):
+            done += len(chunk)
+            if done > limit:
+                raise Problem("The download is larger than it should be.")
+            out.write(chunk)
+
+
+def check(state, folder):
+    """Reads the signed description of the newest version. Returns it, or None when there is nothing new."""
+    description, signature = folder / "manifest.json", folder / "manifest.sig"
+    download(f"{RELEASES}/latest/download/manifest.json", description, 1 << 20)
+    download(f"{RELEASES}/latest/download/manifest.sig", signature, 1 << 12)
+    answer = run("openssl", "pkeyutl", "-verify", "-pubin", "-inkey", CURRENT / "share/release.pub", "-rawin",
+                 "-in", description, "-sigfile", signature)
+    if answer.returncode != 0:
+        raise Problem("The update is not signed with Nakazora's key, so it was not installed.")
+    found = json.loads(description.read_text(encoding="utf-8"))
+    version = found["version"]
+    if not VERSION.fullmatch(version) or not re.fullmatch(r"[A-Za-z0-9._-]+", found["file"]):
+        raise Problem("The description of the update makes no sense.")
+    state["checked"] = int(time.time())
+    save(state)
+    if key(version) <= key(installed()) or version in state.get("bad", []):
+        return None
+    return found
+
+
+def missing_packages(names):
+    # pacman -T prints what is not installed and then exits with 127
+    answer = run("pacman", "-T", *names)
+    return answer.stdout.split() if names else []
+
+
+def stage(state, found, folder):
+    """Downloads a version and unpacks it next to the others, without using it yet."""
+    version = found["version"]
+    if state.get("staged") == version and available(version):
+        return
+    missing = missing_packages(found.get("packages", []))
+    if missing:
+        if state.get("needs") != missing:
+            state["needs"] = missing
+            save(state)
+            notify("Nakazora needs new packages", f"Version {version} needs {', '.join(missing)}. "
+                   "Open a terminal and run: nakazora update")
+        raise Problem(f"Version {version} needs these packages first: {' '.join(missing)}")
+    state.pop("needs", None)
+    archive = folder / found["file"]
+    download(f"{RELEASES}/download/v{version}/{found['file']}", archive, min(MAX_DOWNLOAD, found["size"]))
+    with open(archive, "rb") as handle:
+        if hashlib.file_digest(handle, "sha256").hexdigest() != found["sha256"]:
+            raise Problem("The download arrived damaged. It will be tried again later.")
+    unpack(archive, version)
+    state.update(staged=version, notes=str(found.get("notes", ""))[:400])
+    save(state)
+    log(f"{version} is ready")
+
+
+def unpack(archive, version):
+    VERSIONS.mkdir(parents=True, exist_ok=True)
+    target, temporary = VERSIONS / version, VERSIONS / f".{version}.part"
+    shutil.rmtree(temporary, ignore_errors=True)
+    temporary.mkdir()
+    try:
+        answer = run("bsdtar", "-xf", archive, "-C", temporary, "--no-same-owner", timeout=300)
+        if answer.returncode != 0:
+            raise Problem(f"The update could not be unpacked: {answer.stderr.strip()[:200]}")
+        for needed in ("bin/nakazora", "shell/shell.qml", "hypr/hyprland.lua", "share/release.pub"):
+            if not (temporary / needed).is_file():
+                raise Problem(f"The update is incomplete ({needed} is missing).")
+        if (temporary / "VERSION").read_text(encoding="utf-8").strip() != version:
+            raise Problem("The update says it is another version.")
+        # a program that can't start here (the system's libraries are older) must not replace one that can
+        for program in ("starfiles", "starview", "nakazora-monitor"):
+            answer = run(temporary / "bin" / program, "--version", timeout=20)
+            if answer.returncode != 0:
+                log(answer.stderr.strip()[:500])
+                raise Problem("This version needs a newer system. Update your system first, then it installs itself.")
+        errors = settings_errors(temporary)
+        if errors:
+            log("\n".join(errors))
+            raise Problem("This version's settings don't fit the installed Hyprland. A later version will.")
+        shutil.rmtree(target, ignore_errors=True)
+        temporary.rename(target)
+    finally:
+        shutil.rmtree(temporary, ignore_errors=True)
+
+
+@contextmanager
+def download_folder():
+    folder = STATE_DIR / "download"
+    shutil.rmtree(folder, ignore_errors=True)
+    folder.mkdir(parents=True)
+    try:
+        yield folder
+    finally:
+        shutil.rmtree(folder, ignore_errors=True)
+
+
+# ── files outside Nakazora's own folder ────────────────────────
+
+def sync(version):
+    """Writes the menu entries, icons and services of a version. All of them are listed, so removal is exact."""
+    root = VERSIONS / version
+    written = set()
+
+    def put(path, text):
+        write(path, text)
+        written.add(str(path))
+
+    for entry in sorted((root / "share/applications").glob("*.desktop")):
+        put(DATA / "applications" / entry.name, entry.read_text(encoding="utf-8").replace("@BIN@", str(CURRENT / "bin")))
+    for icon in sorted((root / "share/icons").glob("*/apps/*")):
+        target = DATA / "icons/hicolor" / icon.relative_to(root / "share/icons")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(icon, target)
+        written.add(str(target))
+    for unit in sorted((root / "systemd").iterdir()):
+        put(CONFIG / "systemd/user" / unit.name, unit.read_text(encoding="utf-8"))
+    put(DATA / "xdg-desktop-portal/portals/nakazora-files.portal",
+        (root / "session/nakazora-files.portal").read_text(encoding="utf-8"))
+    put(CONFIG / "xdg-desktop-portal/nakazora-portals.conf",
+        (root / "session/nakazora-portals.conf").read_text(encoding="utf-8"))
+    put(BASE / "hyprland.lua", (root / "session/hyprland.lua").read_text(encoding="utf-8"))
+    put(BASE / "dconf-profile", "user-db:nakazora\n")
+
+    listing = STATE_DIR / "files.json"
+    try:
+        before = set(json.loads(listing.read_text(encoding="utf-8")))
+    except (OSError, ValueError):
+        before = set()
+    for path in before - written:
+        Path(path).unlink(missing_ok=True)
+    write(listing, json.dumps(sorted(written), indent=1) + "\n")
+    # an icon list that exists but isn't updated would hide the icons; where there is none, none is needed
+    if (DATA / "icons/hicolor/icon-theme.cache").exists():
+        run("gtk-update-icon-cache", "-q", "-t", "-f", DATA / "icons/hicolor")
+    run("update-desktop-database", DATA / "applications")
+    run("systemctl", "--user", "daemon-reload")
+
+
+def keyboard_layouts():
+    """The layouts this computer already uses, as (layouts, variants)."""
+    text = run("localectl", "status").stdout
+    layout = re.search(r"X11 Layout: (\S+)", text)
+    variant = re.search(r"X11 Variant: (\S+)", text)
+    try:
+        kde = (CONFIG / "kxkbrc").read_text(encoding="utf-8")
+        chosen = re.search(r"^LayoutList=(\S+)", kde, re.M)
+        if chosen:
+            variants = re.search(r"^VariantList=(\S+)", kde, re.M)
+            return chosen.group(1), variants.group(1) if variants else ""
+    except OSError:
+        pass
+    sources = run("gsettings", "get", "org.gnome.desktop.input-sources", "sources").stdout
+    found = re.findall(r"\('xkb', '([^']+)'\)", sources)
+    if found:
+        pairs = [name.partition("+") for name in found]
+        return ",".join(p[0] for p in pairs), ",".join(p[2] for p in pairs)
+    if layout and layout.group(1) != "(unset)":
+        return layout.group(1), variant.group(1) if variant and variant.group(1) != "(unset)" else ""
+    keymap = re.search(r"VC Keymap: ([a-z]{2})\b", text)
+    return keymap.group(1) if keymap else "us", ""
+
+
+def first_settings(version):
+    """The person's own files. Written once and never again."""
+    root = VERSIONS / version
+    look = SETTINGS / "hyprland-gui.lua"
+    if not look.exists():
+        layouts, variants = keyboard_layouts()
+        if not re.fullmatch(r"[A-Za-z0-9_,-]+", layouts) or not re.fullmatch(r"[A-Za-z0-9_,-]*", variants):
+            layouts, variants = "us", ""
+        lines = [f'    ["input.kb_layout"] = "{layouts}",']
+        if variants.strip(","):
+            lines.append(f'    ["input.kb_variant"] = "{variants}",')
+        if "," in layouts:
+            lines.append('    ["input.kb_options"] = "grp:alt_shift_toggle",')
+        text = (root / "hypr/defaults-gui.lua").read_text(encoding="utf-8")
+        write(look, text + "\n-- Keyboard\nhl.config({\n" + "\n".join(lines) + "\n})\n")
+    own = SETTINGS / "user.lua"
+    if not own.exists():
+        write(own, (root / "session/user.lua").read_text(encoding="utf-8"))
+    defaults = CONFIG / "nakazora-mimeapps.list"
+    if not defaults.exists():
+        write(defaults, (root / "session/nakazora-mimeapps.list").read_text(encoding="utf-8"))
+
+
+def bus_services(on):
+    """Lets other programs open Nakazora Files for "show in folder" and file dialogs, only while logged in here.
+
+    The runtime folder is emptied at logout, so other desktops keep their own file manager.
+    """
+    runtime = os.environ.get("XDG_RUNTIME_DIR")
+    if not runtime:
+        return
+    folder = Path(runtime) / "dbus-1/services"
+    for name in ("org.freedesktop.FileManager1", "org.freedesktop.impl.portal.desktop.starfiles"):
+        if on:
+            write(folder / f"{name}.service",
+                  f"[D-BUS Service]\nName={name}\nExec={CURRENT}/bin/starfiles --portal\n")
+        else:
+            (folder / f"{name}.service").unlink(missing_ok=True)
+    run("busctl", "--user", "call", "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "ReloadConfig")
+
+
+# ── commands ───────────────────────────────────────────────────
+
+def cmd_setup(version, *packages):
+    """Used by install.sh once a version was unpacked. `packages` were installed for it."""
+    with locked():
+        if not available(version):
+            raise Problem(f"Version {version} is not unpacked.")
+        state = load()
+        old = installed()
+        if old and old != version:
+            state["previous"] = old
+        state.pop("staged", None)
+        state["bad"] = [v for v in state.get("bad", []) if v != version]
+        state["updated"] = int(time.time())
+        state["packages"] = sorted({*state.get("packages", []), *packages})
+        first_settings(version)
+        switch(version)
+        save(state)
+        clean_up(state)
+
+
+def cmd_login():
+    """Runs before the desktop starts: a waiting update is put in place, one that failed is taken back."""
+    with locked():
+        state = load()
+        trial = state.get("trial")
+        if trial and trial.get("starts", 0) >= 2 and available(state.get("previous")):
+            go_back(state, "the desktop did not start")
+        elif trial:
+            trial["starts"] = trial.get("starts", 0) + 1
+            save(state)
+        elif available(state.get("staged")):
+            new = state.pop("staged")
+            state.update(previous=installed(), trial={"version": new, "starts": 1})
+            save(state)
+            switch(new)
+        bus_services(True)
+
+
+def cmd_logout(seconds):
+    with locked():
+        bus_services(False)
+        state = load()
+        # back at the login screen within a minute, and the new version never reported that it works
+        if state.get("trial") and int(seconds) < 60 and available(state.get("previous")):
+            go_back(state, "the desktop did not start")
+
+
+def cmd_watch():
+    """Runs once per login, next to the shell: a new version has to prove that it works."""
+    works = shell_works()
+    with locked():
+        state = load()
+        if works and not state.get("welcomed"):
+            state["welcomed"] = True
+            save(state)
+            notify("Welcome to Nakazora", "Super opens the launcher, Super+T a terminal, Super+E your files. "
+                                          "Super+O opens the settings, where Keybinds lists every shortcut.")
+        if not state.get("trial"):
+            return
+        if works:
+            confirm(state)
+        elif available(state.get("previous")):
+            broken, previous = go_back(state, "the shell did not start")
+            run("hyprctl", "reload", timeout=10)
+            restart_shell()
+            shell_works()
+            notify("The update was undone", f"Version {broken} didn't work here, so Nakazora went back to {previous}.")
+
+
+def cmd_tick():
+    """Runs every 15 minutes: looks for updates now and then, and uses a quiet moment to install one."""
+    try:
+        with locked(wait=False):
+            state = load()
+            if state.get("trial"):
+                return
+            if time.time() - state.get("checked", 0) >= CHECK_EVERY:
+                with download_folder() as folder:
+                    found = check(state, folder)
+                    if found:
+                        stage(state, found, folder)
+            if available(state.get("staged")) and desktop_running() and ipc("nakazora", "quiet") == "yes":
+                put_in_place(state)
+    except (Problem, OSError, ValueError, KeyError) as error:
+        # no connection or a broken answer: the next run tries again
+        log(f"no update: {error}")
+
+
+def cmd_update():
+    with locked():
+        state = load()
+        state["bad"] = []
+        with download_folder() as folder:
+            found = check(state, folder)
+            if not found:
+                log(f"Nakazora {installed()} is the newest version.")
+                return
+            missing = missing_packages(found.get("packages", []))
+            if missing:
+                log(f"Version {found['version']} needs new packages: {' '.join(missing)}")
+                # a package can only be added together with a full system update on Arch
+                if subprocess.run(["sudo", "pacman", "-Syu", "--needed", *missing], check=False).returncode != 0:
+                    raise Problem("The packages were not installed, so nothing was changed.")
+                state["packages"] = sorted({*state.get("packages", []), *missing})
+            log(f"Downloading {found['version']} ...")
+            stage(state, found, folder)
+        if not desktop_running():
+            log(f"{state['staged']} is used the next time you log in to Nakazora.")
+            return
+        log("Restarting the shell with the new version ...")
+        if not put_in_place(state):
+            raise Problem("The new version didn't work here, so the old one is back.")
+
+
+def cmd_rollback():
+    with locked():
+        state = load()
+        broken, previous = go_back(state, "taken back by hand")
+        if desktop_running():
+            run("hyprctl", "reload", timeout=10)
+            restart_shell()
+    log(f"Nakazora is back on {previous}. {broken} won't be installed again by itself; a newer version will.")
+
+
+def cmd_status(*options):
+    state = load()
+    info = {"version": installed(), "previous": state.get("previous"), "waiting": state.get("staged"),
+            "checked": state.get("checked", 0), "updated": state.get("updated", 0),
+            "notes": state.get("notes", ""), "problem": state.get("problem", ""), "needs": state.get("needs", [])}
+    if "--json" in options:
+        print(json.dumps(info))
+        return
+
+    def when(seconds):
+        return time.strftime("%d %B %Y, %H:%M", time.localtime(seconds)) if seconds else "never"
+    log(f"Nakazora {info['version']}")
+    log(f"Last look for updates: {when(info['checked'])}")
+    if info["waiting"]:
+        log(f"Version {info['waiting']} is downloaded and is used at the next quiet moment or login.")
+    if info["previous"]:
+        log(f"Previous version: {info['previous']} (nakazora rollback)")
+    if info["needs"]:
+        log(f"An update waits for these packages: {' '.join(info['needs'])} (nakazora update)")
+    if info["problem"]:
+        log(f"Last problem: {info['problem']}")
+
+
+def cmd_browser():
+    name = run("xdg-settings", "get", "default-web-browser").stdout.strip()
+    if not name:
+        for folder in (DATA / "applications", Path("/usr/share/applications")):
+            for entry in sorted(folder.glob("*.desktop")):
+                if re.search(r"^Categories=.*\bWebBrowser\b", entry.read_text(encoding="utf-8", errors="replace"), re.M):
+                    name = name or entry.name
+    if not name:
+        notify("No browser found", "Install one first, for example Firefox: sudo pacman -S firefox")
+        return
+    for folder in (DATA / "applications", DATA / "flatpak/exports/share/applications", Path("/usr/share/applications"),
+                   Path("/var/lib/flatpak/exports/share/applications")):
+        if (folder / name).is_file():
+            os.execvp("gio", ["gio", "launch", str(folder / name)])
+    notify("The browser could not be opened", name)
+
+
+def cmd_uninstall(*options):
+    log("This removes Nakazora from your account: the shell, Files, View, Monitor and their settings.")
+    log("Your own files, your other desktop and its settings stay as they are.")
+    if "--yes" not in options and input("Remove Nakazora? [y/N] ").strip().lower() not in ("y", "yes"):
+        log("Nothing was changed.")
+        return
+    inside = desktop_running() and ipc("island", "state") is not None
+    run("systemctl", "--user", "stop", *TIMERS)
+    if inside:   # a running shell would write its settings again
+        run(CURRENT / "bin/nakazora-shell", "stop")
+        time.sleep(1)
+    with locked():
+        try:
+            files = json.loads((STATE_DIR / "files.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            files = []
+        packages = load().get("packages", [])
+        for path in files:
+            Path(path).unlink(missing_ok=True)
+        bus_services(False)
+        for path in (CONFIG / "nakazora-mimeapps.list", CONFIG / "dconf/nakazora"):
+            path.unlink(missing_ok=True)
+        cache = Path(os.environ.get("XDG_CACHE_HOME") or HOME / ".cache")
+        for folder in (BASE, SETTINGS, SHELL_STATE, cache / "quickshell/by-shell/nakazora"):
+            shutil.rmtree(folder, ignore_errors=True)
+    shutil.rmtree(STATE_DIR, ignore_errors=True)
+    run("update-desktop-database", DATA / "applications")
+    run("systemctl", "--user", "daemon-reload")
+    left = [path for path in ROOT_FILES if os.path.exists(path)]
+    if left:
+        log("Your password is needed for the entry on the login screen.")
+        subprocess.run(["sudo", "rm", "-f", *left], check=False)
+    log("Nakazora is removed.")
+    if packages:
+        log("These packages came with it and are still installed. Remove them if nothing else needs them:")
+        log("  sudo pacman -Rs " + " ".join(packages))
+    if inside:
+        if "--yes" not in options:
+            input("Press Enter to log out. Save your work first.")
+        run("uwsm", "stop")
+
+
+COMMANDS = {
+    "setup": cmd_setup, "login": cmd_login, "logout": cmd_logout, "watch": cmd_watch, "tick": cmd_tick,
+    "update": cmd_update, "rollback": cmd_rollback, "status": cmd_status, "browser": cmd_browser,
+    "uninstall": cmd_uninstall,
+}
+
+
+def main():
+    name, *args = sys.argv[1:] or ["help"]
+    if name == "ipc":
+        answer = ipc(*args)
+        if answer is None:
+            raise Problem("The shell doesn't answer.")
+        print(answer)
+    elif name in COMMANDS:
+        COMMANDS[name](*args)
+    else:
+        print(__doc__.strip())
+        return 0 if name in ("help", "-h", "--help") else 2
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except Problem as problem:
+        print(problem, file=sys.stderr)
+        sys.exit(1)
+    except (urllib.error.URLError, TimeoutError) as error:
+        print(f"No connection to the update page: {error}", file=sys.stderr)
+        sys.exit(1)
+    except KeyboardInterrupt:
+        sys.exit(130)

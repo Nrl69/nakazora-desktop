@@ -1,0 +1,4 @@
+[portal]
+DBusName=org.freedesktop.impl.portal.desktop.starfiles
+Interfaces=org.freedesktop.impl.portal.FileChooser
+UseIn=nakazora

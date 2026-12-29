@@ -1,0 +1,8 @@
+[Unit]
+Description=Nakazora Monitor app history
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/share/nakazora/current/bin/nakazora-monitor --record
+Nice=19
+IOSchedulingClass=idle

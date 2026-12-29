@@ -1,0 +1,13 @@
+# The window-rule parts' type list, read through WindowRulesPage.qml's import "windowrules". Quickshell only makes one
+# itself for folders reachable from shell.qml, which this one isn't: add a line for every new part.
+CustomAdd 1.0 CustomAdd.qml
+EffectAdd 1.0 EffectAdd.qml
+EffectRow 1.0 EffectRow.qml
+GradientEdit 1.0 GradientEdit.qml
+LiveField 1.0 LiveField.qml
+MatchRow 1.0 MatchRow.qml
+OpacityEditor 1.0 OpacityEditor.qml
+RuleEditor 1.0 RuleEditor.qml
+RuleRow 1.0 RuleRow.qml
+WindowPicker 1.0 WindowPicker.qml
+WindowRow 1.0 WindowRow.qml

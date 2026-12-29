@@ -1,0 +1,10 @@
+# The parts of the Animations page. Quickshell only registers folders reached by imports from shell.qml, and the
+# pages in hypr/ are loaded by address, so the types are listed here. Add a line for every new .qml file.
+CurveCanvas 1.0 CurveCanvas.qml
+CurveEditor 1.0 CurveEditor.qml
+CurveRow 1.0 CurveRow.qml
+CurveThumb 1.0 CurveThumb.qml
+DeleteCurveDialog 1.0 DeleteCurveDialog.qml
+EasePreview 1.0 EasePreview.qml
+EditField 1.0 EditField.qml
+LeafRow 1.0 LeafRow.qml
