@@ -64,13 +64,13 @@ ShellRoot {
         model: Config.barScreens
         Island {}
     }
-    // the island over a full-screen window
+    // the island over a full-screen window (Island.qml)
     Variants {
         model: Config.barScreens
         LazyLoader {
             id: over
             required property ShellScreen modelData
-            active: Clients.fullscreenOn(Hyprland.monitors.values.find(m => m.name === modelData.name)?.activeWorkspace?.id)
+            active: Config.s.hideOnFullscreen && Clients.fullscreenOn(Hyprland.monitors.values.find(m => m.name === modelData.name)?.activeWorkspace?.id)
             Island {
                 modelData: over.modelData
                 front: true

@@ -27,15 +27,15 @@ PanelWindow {
     // with one island (Config.singleBar) it always acts as the focused one, so notifications, volume and
     // panels show on it even while you work on another monitor
     readonly property bool focusedScreen: Config.singleBar || Hyprland.focusedMonitor === monitor
-    // A real full-screen window (game, video) on this screen. Hyprland draws the Top layer BEHIND it, and asks the
-    // windows it hides for no more pictures, so once hidden this one can't move to the Overlay layer. That's why
-    // there is a second island for as long as the full-screen window is (`front`, made in shell.qml): panels,
-    // volume/brightness and notifications you get then show in that one. The resting bar gets out of the way
-    // (pops off like turning it off) unless "Hide for full-screen windows" is off, then it stays visible over
-    // the full-screen app. Maximized windows (Super+Alt+F) are not full screen and change nothing.
+    // A real full-screen window (game, video) on this screen makes the resting bar get out of the way (it pops off
+    // like turning it off). Hyprland draws the Top layer BEHIND it, and asks the windows it hides for no more
+    // pictures, so once hidden this one can't move to the Overlay layer. That's why there is a second island for as
+    // long as the full-screen window is (`front`, made in shell.qml): panels, volume/brightness and notifications
+    // you get then show in that one. With "Hide for full-screen windows" off there is only one, always on Overlay.
+    // Maximized windows (Super+Alt+F) are not full screen and change nothing.
     property bool front: false
     // which of the two shows things now
-    readonly property bool mine: front === fsOn
+    readonly property bool mine: front === fsHide
     readonly property bool fsOn: Clients.fullscreenOn(monitor?.activeWorkspace?.id)
     readonly property bool fsHide: Config.s.hideOnFullscreen && fsOn
     readonly property string mode: fsHide ? "off" : Config.s.barMode      // off, notch, island
@@ -214,10 +214,10 @@ PanelWindow {
     exclusionMode: front ? ExclusionMode.Ignore : ExclusionMode.Normal
     exclusiveZone: front ? 0 : Config.s.barMode === "off" ? 0 : Config.s.barHeight + (Config.s.barMode === "notch" ? 0 : Config.s.gap)
     WlrLayershell.namespace: "island"
-    WlrLayershell.layer: front ? WlrLayer.Overlay : WlrLayer.Top
+    WlrLayershell.layer: front || !Config.s.hideOnFullscreen ? WlrLayer.Overlay : WlrLayer.Top
     // The window in front exists only while it shows something: a mapped Overlay surface makes Hyprland block its
     // full-screen fast path ("other overlays": no tearing / direct scanout)
-    visible: !front || (mine && (!fsHide || want !== "idle" || island.height > 1))
+    visible: !front || (mine && (want !== "idle" || island.height > 1))
     WlrLayershell.keyboardFocus: Panels.polkit.isActive || (panelOpen && (grabbing || Panels.typing)) ? WlrKeyboardFocus.Exclusive : (panelOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None)
 
     mask: Region {

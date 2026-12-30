@@ -80,8 +80,9 @@ PanelWindow {
     exclusiveZone: Config.s.dockMode === "always" && count > 0 ? (Config.s.barMode === "notch" ? 62 : 64 + Config.s.gap) : 0
     exclusionMode: Config.s.dockMode === "always" ? ExclusionMode.Normal : ExclusionMode.Ignore
     WlrLayershell.namespace: "island-dock"
-    // over a full-screen window too, if that isn't set to hide it
-    WlrLayershell.layer: fsOn && !fsHide ? WlrLayer.Overlay : WlrLayer.Top
+    // Over a full-screen window too, if that isn't set to hide it. Not only while there is one: a window that is
+    // hidden behind it can't change its layer any more (see Island.qml).
+    WlrLayershell.layer: Config.s.hideOnFullscreen ? WlrLayer.Top : WlrLayer.Overlay
 
     // shown: the dock takes clicks; hidden: a 3 px strip at the bottom edge wakes it up
     readonly property Item area: closing || fsHide || count === 0 ? null : show ? dock : edge
