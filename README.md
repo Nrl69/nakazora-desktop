@@ -1,8 +1,17 @@
-<p align="center"><img src="share/icons/128x128/apps/nakazora.png" width="96" alt=""></p>
-<h1 align="center">Nakazora Desktop</h1>
-<p align="center">A quiet black and white desktop for Arch Linux and CachyOS.<br>One line installs it. It keeps itself up to date.</p>
+<p align="center"><img src="docs/pictures/banner.webp" alt="Nakazora, a quiet black and white desktop"></p>
 
-![The desktop with weather, calendar and to-do list](docs/pictures/desktop.webp)
+<p align="center">For Arch Linux and CachyOS. One line installs it, and it keeps itself up to date.</p>
+
+<p align="center">
+  <a href="#install">Install</a> ·
+  <a href="#first-keys">First keys</a> ·
+  <a href="#what-is-in-it">What is in it</a> ·
+  <a href="#updates">Updates</a> ·
+  <a href="#good-to-know">Good to know</a> ·
+  <a href="docs/DEVELOPING.md">Change the code</a>
+</p>
+
+![The desktop with weather, calendar, to-do list and dock](docs/pictures/desktop.webp)
 
 ## Install
 
@@ -43,22 +52,49 @@ All of them are in Settings → Input → Keybinds, where you can also add your 
 
 ## What is in it
 
-**The island** at the top holds the clock, workspaces, music, notifications and the volume. It grows when there is something to show.
+### The island
 
-![The control centre](docs/pictures/control-centre.webp)
+The bar at the top holds the clock, workspaces, music, notifications and the volume. It grows when there is something to show, for example into the control centre or the search for apps and folders.
 
-**Files**, **View** and **Monitor** are apps made for this desktop: a file manager with tabs and archives, a viewer that can also cut videos and crop pictures, and a task manager.
+<p align="center">
+  <img src="docs/pictures/control-centre.webp" width="49%" alt="The control centre">
+  <img src="docs/pictures/launcher.webp" width="49%" alt="The search for apps and folders">
+</p>
+
+### The widgets
+
+Weather, a calendar with reminders, and your lists and notes sit on the desktop. Each has its own switch in Settings.
+
+<p align="center">
+  <img src="docs/pictures/weather.webp" width="44.5%" alt="The weather card">
+  <img src="docs/pictures/to-do.webp" width="54%" alt="The to-do list with notes">
+</p>
+
+### The dock
+
+Keep the apps you use most, drag them into order, and see which ones are open. It is off at first; Settings → Desktop → Dock turns it on.
+
+![The dock with the menu of an app](docs/pictures/dock.webp)
+
+### Files, View and Monitor
+
+Three apps made for this desktop. **Files** has tabs, archives and a recycle bin. **Monitor** shows what your computer is busy with.
 
 ![Files and Monitor side by side](docs/pictures/apps.webp)
 
-**Settings** covers the rest, from wallpaper and colours to monitors, animations and what happens when you walk away.
+**View** opens pictures and videos, and can also cut, crop and turn them.
+
+![Cutting a video in View](docs/pictures/view.webp)
+
+### Settings
+
+From wallpaper and colours to monitors, animations and what happens when you walk away.
 
 ![The settings window](docs/pictures/settings.webp)
 
 <details>
-<summary>More pictures</summary>
+<summary>The lock screen</summary>
 
-![The launcher](docs/pictures/launcher.webp)
 ![The lock screen](docs/pictures/lock.webp)
 
 </details>
