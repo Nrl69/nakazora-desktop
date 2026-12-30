@@ -66,6 +66,12 @@ function savedIndexFor(saved, m) {
     return k;
 }
 
+// true when the saved entry of this monitor also belongs to another connected one
+function sharesEntry(saved, m, live) {
+    const si = savedIndexFor(saved, m);
+    return si >= 0 && live.some(o => o.name !== m.name && savedIndexFor(saved, o) === si);
+}
+
 function parseMode(s) {
     const t = String(s ?? "").trim();
     let m = t.match(/^(\d+)x(\d+)(?:@([\d.]+)(?:Hz)?)?$/i);
@@ -384,21 +390,37 @@ function buildEntry(d, e, m) {
     return o;
 }
 
-// unmatched entries stay where they are, edited ones are replaced in place, new ones are appended;
-// an unchanged monitor keeps its saved entry exactly as it is
+// Unmatched entries stay where they are, edited ones are replaced in place, new ones are appended;
+// an unchanged monitor keeps its saved entry exactly as it is. Identical monitors can share one "desc:" entry:
+// it stays for the unchanged ones, and each changed one gets an entry of its own, under its port name and at
+// the end, because Hyprland uses the last entry that matches.
 function buildMonitors(drafts, base, saved, live) {
-    const owner = {};
+    const owners = saved.map(() => []);
     drafts.forEach((d, i) => {
         const si = savedIndexFor(saved, liveOf(live, d.name));
-        if (si >= 0) owner[si] = i;
+        if (si >= 0) owners[si].push(i);
     });
     const out = [];
+    const own = [];
     saved.forEach((e, si) => {
-        const i = owner[si];
-        if (i === undefined) {
+        if (!owners[si].length) {
             out.push(e);
             return;
         }
+        if (owners[si].length > 1) {
+            const dropped = owners[si].some(i => drafts[i].removed);
+            if (!dropped) out.push(e);
+            for (const i of owners[si]) {
+                const d = drafts[i];
+                if (d.removed) continue;
+                if (differs(drafts, base, i))
+                    own.push(buildEntry(Object.assign({}, d, { byDesc: false }), e, liveOf(live, d.name)));
+                else if (dropped)
+                    own.push(Object.assign(clone(e), { output: d.name }));
+            }
+            return;
+        }
+        const i = owners[si][0];
         const d = drafts[i];
         if (d.removed) return;
         out.push(differs(drafts, base, i) ? buildEntry(d, e, liveOf(live, d.name)) : e);
@@ -408,5 +430,6 @@ function buildMonitors(drafts, base, saved, live) {
         if (d.removed || savedIndexFor(saved, m) >= 0) return;
         if (differs(drafts, base, i)) out.push(buildEntry(d, null, m));
     });
-    return out;
+    // Hyprland merges entries with the same output, so an older one for the port would mix into the new one
+    return out.filter(e => !own.some(o => o.output === e.output)).concat(own);
 }

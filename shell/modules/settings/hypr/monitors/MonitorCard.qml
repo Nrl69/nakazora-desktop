@@ -28,6 +28,7 @@ SGroup {
     readonly property bool hdrOn: !!dr && (dr.cm === "hdr" || dr.cm === "hdredid")
     readonly property string descPfx: Model.descPrefix(lv)
     readonly property bool descClash: descPfx !== "" && card.page.live.some(m => m.name !== card.lv.name && String(m.description ?? "").startsWith(card.descPfx))
+    readonly property bool shared: Model.sharesEntry(card.page.savedMons, lv, card.page.live)
     readonly property var extras: savedEntry ? Model.extraKeys.filter(k => card.savedEntry[k] !== undefined && card.savedEntry[k] !== null) : []
     readonly property bool lastOn: !!dr && dr.enabled && card.page.enabledCount <= 1
     readonly property var scaleSeg: {
@@ -376,6 +377,7 @@ SGroup {
             SRow {
                 label: "Match by description"
                 sub: card.descPfx === "" ? "This monitor reports no description"
+                     : card.shared ? "Shared with another monitor of the same description. Changes here are saved for " + (card.dr?.name ?? "") + " only"
                      : (card.descClash && !(card.dr?.byDesc ?? false) ? "Another connected monitor's description starts the same way"
                         : "Saves desc:" + card.descPfx + " instead of " + (card.dr?.name ?? "") + ", so the settings follow the monitor to another port")
                 enabled: card.descPfx !== "" && (!card.descClash || (card.dr?.byDesc ?? false))
