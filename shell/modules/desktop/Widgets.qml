@@ -46,11 +46,12 @@ PanelWindow {
     }
 
     // ── the keyboard ──
-    // The widgets take it when a text field (or the calendar, for its arrow keys) is clicked, not when the pointer just
-    // passes over them, and give it back to the window that had it with the next click anywhere else.
+    // The widgets take it when a text field (or the calendar, for its arrow keys) is clicked or the to-do list's menu
+    // opens, not when the pointer just passes over them, and give it back to the window that had it with the next click
+    // anywhere else.
     // Exclusive gets it at once; after that OnDemand, because with Exclusive Hyprland ignores clicks everywhere else.
     readonly property var inside: [todoCard.item, cal.item]
-    readonly property bool wanted: inside.some(c => c?.writing)
+    readonly property bool wanted: inside.some(c => c?.writing || c?.menuOpen)
     property bool holding: false
     property bool had: false
     onWantedChanged: if (wanted) holding = true
@@ -63,7 +64,6 @@ PanelWindow {
             win.had = false;
         }
     }
-    readonly property bool waiting: holding || todoCard.item?.menuOpen === true
     function leave(): void {
         for (const c of inside)
             c?.leave();
@@ -73,30 +73,18 @@ PanelWindow {
         function onOpenChanged() { win.leave(); }
         function onClicked() { win.leave(); }
     }
-    // The desktop itself takes no keyboard, so a click there changes nothing for Hyprland. While something is written,
-    // or a menu is open, a see-through window over the desktop of every screen looks out for that click.
+    // The desktop itself takes no keyboard, so a click there changes nothing for Hyprland: looked out for on every
+    // screen while the widgets have the keyboard.
     Variants {
-        model: win.waiting ? Quickshell.screens : []
-        PanelWindow {
-            id: away
+        model: win.holding ? Quickshell.screens : []
+        ClickAway {
             required property ShellScreen modelData
+            name: "widgets"
             screen: modelData
-            anchors { top: true; bottom: true; left: true; right: true }
-            exclusionMode: ExclusionMode.Ignore
-            color: "transparent"
-            WlrLayershell.layer: WlrLayer.Bottom
-            WlrLayershell.namespace: "island-widgets-away"
-            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-            // the cards stay free
-            readonly property bool here: modelData === win.screen
-            readonly property real cardsX: width - win.margins.right - win.width
-            mask: Region {
-                item: awayArea
-                CardHole { left: away.cardsX; card: away.here ? weather : null }
-                CardHole { left: away.cardsX; card: away.here ? calendar : null }
-                CardHole { left: away.cardsX; card: away.here ? todo : null }
-            }
-            MouseArea { id: awayArea; anchors.fill: parent; acceptedButtons: Qt.AllButtons; onPressed: win.leave() }
+            layer: WlrLayer.Bottom
+            free: modelData !== win.screen ? [] : [weather, calendar, todo].filter(c => c.visible)
+                .map(c => Qt.rect(screen.width - win.margins.right - win.width + c.x, win.margins.top + c.y, c.width, c.height))
+            onPressed: win.leave()
         }
     }
 
@@ -172,8 +160,8 @@ PanelWindow {
                         return;
                     const p = point.pressPosition;
                     for (const c of win.inside) {
-                        const field = c?.writing;
-                        if (field && !field.contains(over.mapToItem(field, p)))
+                        const open = c?.menuOpen ? c : c?.writing;     // (the card itself closes its menu)
+                        if (open && !open.contains(over.mapToItem(open, p)))
                             c.leave();
                     }
                     if (cal.item && cal.contains(over.mapToItem(cal, p)))
@@ -181,16 +169,6 @@ PanelWindow {
                 }
             }
         }
-    }
-
-    component CardHole: Region {
-        property real left
-        property Item card
-        intersection: Intersection.Subtract
-        x: left + (card?.x ?? 0)
-        y: win.margins.top + (card?.y ?? 0)
-        width: card?.visible ? card.width : 0
-        height: card?.height ?? 0
     }
 
     component Card: Rectangle {

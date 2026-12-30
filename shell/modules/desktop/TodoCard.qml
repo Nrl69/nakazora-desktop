@@ -497,6 +497,8 @@ Item {
     Rectangle {
         id: addMenu
         property bool open: false
+        onOpenChanged: open ? forceActiveFocus() : (focus = false)      // for Escape
+        Keys.onEscapePressed: open = false
         property real shown: open ? 1 : 0
         Behavior on shown { Anim { spring: addMenu.open } }
         anchors { right: parent.right; top: plus.bottom; rightMargin: 16; topMargin: 6 }

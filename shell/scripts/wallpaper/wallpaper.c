@@ -5,7 +5,10 @@
  * services/Desktop.qml starts this and talks to it over stdin/stdout, one line each, fields split by tabs:
  *   in   show <output> <width> <height> <file>   file = width*height*4 bytes, BGRX (made by raw.sh)
  *        clicks 1|0                              report clicks on the bare desktop (while a panel is open)
- *   out  shown <output> <file> | failed <output> <file> | click
+ *        catch <id> <output> <layer> <free>      report clicks anywhere on this screen, except on the areas in
+ *                                                <free> ("x,y,w,h;x,y,w,h"); layer = 0 background ... 3 overlay
+ *        catch <id>                              no longer
+ *   out  shown <output> <file> | failed <output> <file> | click | caught <id>
  * It ends when stdin closes, so it never outlives the shell.
  *
  * build: scripts/wallpaper/build.sh
@@ -50,6 +53,18 @@ struct out {
 };
 static struct out outs[MAX];
 static struct want { char name[64], file[4096]; int w, h; } wants[MAX];   /* kept for screens that come back */
+
+/* A see-through surface over a whole screen that catches the clicks. Its picture is a single dot, stretched to the
+ * screen's size, so it takes no video memory. */
+struct catcher {
+    char id[96], output[64], free[1024];
+    int layer;
+    struct wl_surface *s;
+    struct zwlr_layer_surface_v1 *l;
+    struct wp_viewport *v;
+};
+static struct catcher catchers[MAX];
+static struct wl_surface *under;      /* the surface the pointer is on */
 
 static struct want *want_for(const char *name) {
     for (int i = 0; i < MAX; i++) if (*name && !strcmp(wants[i].name, name)) return &wants[i];
@@ -137,6 +152,77 @@ static void sync_out(struct out *o) {
     wl_surface_commit(o->s);
 }
 
+static struct wl_buffer *clear_dot(void) {
+    static struct wl_buffer *dot;
+    int fd;
+    if (dot || (fd = memfd_create("island-dot", MFD_CLOEXEC)) < 0) return dot;
+    if (ftruncate(fd, 4) == 0) {      /* four zero bytes: one see-through dot */
+        struct wl_shm_pool *p = wl_shm_create_pool(shm, fd, 4);
+        dot = wl_shm_pool_create_buffer(p, 0, 1, 1, 4, WL_SHM_FORMAT_ARGB8888);
+        wl_shm_pool_destroy(p);
+    }
+    close(fd);
+    return dot;
+}
+static void leave_free(struct catcher *c) {
+    struct wl_region *r = wl_compositor_create_region(comp);
+    int x, y, w, h, n;
+    wl_region_add(r, 0, 0, MAXSIDE, MAXSIDE);
+    for (const char *p = c->free; sscanf(p, "%d,%d,%d,%d%n", &x, &y, &w, &h, &n) == 4; p += *p == ';') {
+        wl_region_subtract(r, x, y, w, h);
+        p += n;
+    }
+    wl_surface_set_input_region(c->s, r);
+    wl_region_destroy(r);
+}
+static void uncatch(struct catcher *c) {
+    if (c->s && c->s == under) under = NULL;
+    if (c->v) wp_viewport_destroy(c->v);
+    if (c->l) zwlr_layer_surface_v1_destroy(c->l);
+    if (c->s) wl_surface_destroy(c->s);
+    memset(c, 0, sizeof *c);
+}
+static void c_configure(void *d, struct zwlr_layer_surface_v1 *l, uint32_t serial, uint32_t w, uint32_t h) {
+    struct catcher *c = d;
+    zwlr_layer_surface_v1_ack_configure(l, serial);
+    if (!w || !h || !clear_dot()) return;
+    wp_viewport_set_destination(c->v, w, h);
+    wl_surface_attach(c->s, clear_dot(), 0, 0);
+    wl_surface_damage_buffer(c->s, 0, 0, 1, 1);
+    wl_surface_commit(c->s);
+}
+static void c_closed(void *d, struct zwlr_layer_surface_v1 *l) { (void)l; uncatch(d); }
+static const struct zwlr_layer_surface_v1_listener catcher_l = { c_configure, c_closed };
+
+static void catch(const char *id, const char *output, int layer, const char *free) {
+    struct catcher *c = NULL, *empty = NULL;
+    struct out *o = NULL;
+    for (int k = 0; k < MAX; k++) {
+        if (catchers[k].s && !strcmp(catchers[k].id, id)) c = &catchers[k];
+        else if (!catchers[k].s && !empty) empty = &catchers[k];
+        if (output && outs[k].o && !strcmp(outs[k].name, output)) o = &outs[k];
+    }
+    if (c && (!o || c->layer != layer || strcmp(c->output, output))) { uncatch(c); empty = c; c = NULL; }
+    if (!o) return;
+    if (c) {      /* only the free areas are new */
+        snprintf(c->free, sizeof c->free, "%s", free);
+        leave_free(c);
+        wl_surface_commit(c->s);
+        return;
+    }
+    if (!(c = empty) || strlen(id) >= sizeof c->id || layer < 0 || layer > 3) { fprintf(stderr, "wallpaper: bad catch command\n"); return; }
+    strcpy(c->id, id); strcpy(c->output, output); snprintf(c->free, sizeof c->free, "%s", free);
+    c->layer = layer;
+    c->s = wl_compositor_create_surface(comp);
+    c->v = wp_viewporter_get_viewport(porter, c->s);
+    c->l = zwlr_layer_shell_v1_get_layer_surface(shell, c->s, o->o, layer, "island-catcher");
+    zwlr_layer_surface_v1_set_anchor(c->l, 15);
+    zwlr_layer_surface_v1_set_exclusive_zone(c->l, -1);
+    zwlr_layer_surface_v1_add_listener(c->l, &catcher_l, c);
+    leave_free(c);
+    wl_surface_commit(c->s);
+}
+
 static void o_geo(void *d, struct wl_output *o, int32_t x, int32_t y, int32_t w, int32_t h, int32_t s, const char *a, const char *b, int32_t t) { (void)d; (void)o; (void)x; (void)y; (void)w; (void)h; (void)s; (void)a; (void)b; (void)t; }
 static void o_mode(void *d, struct wl_output *o, uint32_t f, int32_t w, int32_t h, int32_t r) { (void)d; (void)o; (void)f; (void)w; (void)h; (void)r; }
 static void o_done(void *d, struct wl_output *o) { (void)o; sync_out(d); }
@@ -146,14 +232,17 @@ static void o_desc(void *d, struct wl_output *o, const char *n) { (void)d; (void
 static const struct wl_output_listener out_l = { o_geo, o_mode, o_done, o_scale, o_name, o_desc };
 
 static void p_enter(void *d, struct wl_pointer *p, uint32_t serial, struct wl_surface *s, wl_fixed_t x, wl_fixed_t y) {
-    (void)d; (void)p; (void)s; (void)x; (void)y;
+    (void)d; (void)p; (void)x; (void)y;
+    under = s;
     if (shape) wp_cursor_shape_device_v1_set_shape(shape, serial, WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_DEFAULT);
 }
-static void p_leave(void *d, struct wl_pointer *p, uint32_t serial, struct wl_surface *s) { (void)d; (void)p; (void)serial; (void)s; }
+static void p_leave(void *d, struct wl_pointer *p, uint32_t serial, struct wl_surface *s) { (void)d; (void)p; (void)serial; (void)s; under = NULL; }
 static void p_motion(void *d, struct wl_pointer *p, uint32_t t, wl_fixed_t x, wl_fixed_t y) { (void)d; (void)p; (void)t; (void)x; (void)y; }
 static void p_button(void *d, struct wl_pointer *p, uint32_t serial, uint32_t t, uint32_t b, uint32_t st) {
     (void)d; (void)p; (void)serial; (void)t; (void)b;
-    if (st == WL_POINTER_BUTTON_STATE_PRESSED) { puts("click"); fflush(stdout); }
+    if (st != WL_POINTER_BUTTON_STATE_PRESSED) return;
+    for (int k = 0; k < MAX; k++) if (under && catchers[k].s == under) { printf("caught\t%s\n", catchers[k].id); fflush(stdout); return; }
+    puts("click"); fflush(stdout);
 }
 static void p_axis(void *d, struct wl_pointer *p, uint32_t t, uint32_t a, wl_fixed_t v) { (void)d; (void)p; (void)t; (void)a; (void)v; }
 static const struct wl_pointer_listener ptr_l = { .enter = p_enter, .leave = p_leave, .motion = p_motion, .button = p_button, .axis = p_axis };
@@ -192,6 +281,7 @@ static void removed(void *d, struct wl_registry *r, uint32_t id) {
     (void)d; (void)r;
     for (int k = 0; k < MAX; k++) if (outs[k].o && outs[k].id == id) {
         drop(&outs[k]);
+        for (int j = 0; j < MAX; j++) if (catchers[j].s && !strcmp(catchers[j].output, outs[k].name)) uncatch(&catchers[j]);
         wl_output_release(outs[k].o);
         memset(&outs[k], 0, sizeof outs[k]);
     }
@@ -205,6 +295,8 @@ static void command(char *line) {
     if (n == 2 && !strcmp(f[0], "clicks")) {
         clicks = atoi(f[1]) != 0;
         for (int k = 0; k < MAX; k++) if (outs[k].s) { input(&outs[k]); wl_surface_commit(outs[k].s); }
+    } else if (!strcmp(f[0], "catch") && (n == 2 || n == 5)) {
+        catch(f[1], f[2], n == 5 ? atoi(f[3]) : 0, n == 5 ? f[4] : "");
     } else if (n == 5 && !strcmp(f[0], "show")) {
         int w = atoi(f[2]), h = atoi(f[3]);
         struct want *t = want_for(f[1]);

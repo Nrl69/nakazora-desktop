@@ -7,13 +7,15 @@ import qs
 // The wallpaper at rest. scripts/wallpaper/wallpaper (a small C program, under 1 MB) shows a ready-made picture on every
 // screen, so the shell keeps no full-screen windows for it; modules/Wallpaper.qml only opens one for the fade
 // while the wallpaper changes, or for good when the program can't do it (`broken`).
-// It also reports clicks on the bare desktop while a panel is open, which close the panel.
+// It also reports clicks on the bare desktop while a panel is open, which close the panel, and clicks beside
+// something that is open (components/ClickAway.qml).
 Singleton {
     id: root
 
     readonly property string src: Config.ready ? Config.s.wallpaper : ""
     property var shown: ({})          // { screen name: the wallpaper this screen shows now }
     property bool broken: false       // the program or the picture conversion failed: the shell draws it itself
+    property bool stopped: false      // the program can't run at all
     function ready(screen: string): bool {
         return src !== "" && shown[screen] === src;
     }
@@ -106,6 +108,24 @@ Singleton {
         prog.write(["show", name, ...size.split("x"), file].join("\t") + "\n");
     }
 
+    // ── clicks beside something ──
+    signal caught(id: string)
+    property var _watched: ({})       // { id: the line that asks for it }
+    function watch(id: string, screen: string, layer: int, free: var): void {
+        const areas = free.map(r => [r.x, r.y, r.width, r.height].map(Math.round).join(",")).join(";");
+        const line = ["catch", id, screen, layer, areas].join("\t") + "\n";
+        if (_watched[id] === line)
+            return;
+        _watched[id] = line;
+        if (prog.running)
+            prog.write(line);
+    }
+    function unwatch(id: string): void {
+        delete _watched[id];
+        if (prog.running)
+            prog.write("catch\t" + id + "\n");
+    }
+
     // a panel is open: clicks on the desktop close it
     readonly property bool clicks: Panels.open !== ""
     onClicksChanged: if (prog.running) prog.write("clicks\t" + (clicks ? 1 : 0) + "\n")
@@ -119,12 +139,16 @@ Singleton {
             root._make();
             if (root.clicks)
                 write("clicks\t1\n");
+            for (const id in root._watched)
+                write(root._watched[id]);
         }
         stdout: SplitParser {
             onRead: line => {
                 const [what, name, file] = line.split("\t");
                 if (what === "click") {
                     Panels.close();
+                } else if (what === "caught") {
+                    root.caught(name);
                 } else if (what === "shown" && root._sent[name]?.file === file) {
                     root._fails = 0;
                     root.shown = Object.assign({}, root.shown, { [name]: root._sent[name].src });
@@ -145,6 +169,7 @@ Singleton {
             if (root._fails > 3) {
                 console.warn("Desktop: the wallpaper program keeps stopping; the shell draws the wallpaper itself");
                 root.broken = true;
+                root.stopped = true;
             } else {
                 restart.restart();
             }
