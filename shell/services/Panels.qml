@@ -11,6 +11,7 @@ Singleton {
     id: root
 
     property string open: ""        // "", control, power, theme, wallpaper, launcher, …
+    signal clicked()                // the island or the dock was clicked
     property string osd: ""         // "", volume, brightness
     property bool osdHold: false    // the pointer is on the pop-up: keep it open
     property int trayMenuH: 0       // height of the tray menu open in the island (modules/island/TrayContent.qml)

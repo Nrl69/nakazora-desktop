@@ -124,6 +124,9 @@ var codes = {
     "title":                    0xebc5,   // typography
     // clipboard history (modules/clip)
     "keep":                     0xec9c,   // pin
+    "checklist":                0xeb6a,   // list-check
+    "note":                     0xeb6d,   // note
+    "drag_indicator":           0xec01,   // grip-vertical
     "keep_off":                 0xed60,   // pinned
     "content_paste":            0xea6f,   // clipboard
     "redo":                     0xeb78,   // arrow-forward-up

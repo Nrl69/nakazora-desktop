@@ -378,6 +378,12 @@ PanelWindow {
             }
         }
 
+        // (only looks at the press: what is under the pointer still gets it)
+        Item {
+            anchors.fill: parent
+            z: 1
+            PointHandler { onActiveChanged: if (active) Panels.clicked() }
+        }
         Item {
             id: contentClip
             anchors.fill: parent

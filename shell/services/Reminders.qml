@@ -210,7 +210,8 @@ Singleton {
             file.setText(JSON.stringify(list, null, 2));
         }
         if (next !== Infinity) {
-            timer.interval = Math.min(next - now.getTime() + 500, 2147483000);
+            // looks again after a minute at most: timers stand still while the computer sleeps
+            timer.interval = Math.min(next - now.getTime() + 500, 60000);
             timer.restart();
         } else {
             timer.stop();
@@ -237,6 +238,8 @@ Singleton {
             try {
                 root.list = JSON.parse(text());
             } catch (e) {
+                console.warn("reminders: reminders.json can't be read, kept as reminders.json.unreadable", e);
+                Quickshell.execDetached(["cp", "--", file.path, file.path + ".unreadable"]);
                 root.list = [];
             }
             root.schedule();

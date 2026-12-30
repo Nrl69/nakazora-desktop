@@ -5,42 +5,61 @@ import qs
 import qs.components
 import qs.services
 
-// Month calendar (desktop widget, was the island's calendar panel). Click a day: how far it is from today.
+// Month calendar. Click a day: how far it is from today.
 // Double-click: add a reminder.
 // Click the month's name: the twelve months of the year; click the year: the years around it (pick one to
 // zoom back in). The arrows, the wheel and ←/→ step by what is shown: a month, a year, ten years.
 Item {
     id: root
     focus: true
-    Keys.onEscapePressed: editing ? (editing = false) : zoom === "years" ? (zoom = "months") : zoom === "months" ? (zoom = "days") : null
+    Keys.onEscapePressed: editing ? (editing = false) : zoom === "years" ? (zoom = "months") : zoom === "months" ? (zoom = "days") : leave()
     Keys.onLeftPressed: if (!editing) shift(-1)
     Keys.onRightPressed: if (!editing) shift(1)
 
-    // the widget stays open for days (the panel was rebuilt on every open): roll today over at midnight,
-    // and follow it if the calendar was still showing the old today
+    // for Widgets.qml: a click on the calendar gives it the keyboard, one beside it takes it back
+    property bool keys: false
+    readonly property Item writing: keys ? root : null
+    function takeKeys(): void {
+        keys = true;
+        if (!editing)
+            forceActiveFocus();
+    }
+    function leave(): void {
+        keys = false;
+        timeIn.input.focus = false;
+        textIn.input.focus = false;
+    }
+
+    // The widget stays open for days: a new day moves the calendar on if it was still showing the old one.
+    // (It looks every half minute, because a timer stands still while the computer sleeps.)
     property date today: new Date()
     Timer {
         running: true
         repeat: true
-        interval: {
-            const n = root.today;
-            return Math.max(1000, new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1).getTime() - Date.now() + 500);
-        }
+        interval: 30 * 1000
         onTriggered: {
-            const was = root.today;
-            root.today = new Date();
-            if (!root.editing && root.zoom === "days" && root.sameDay(root.selected, was))
+            const was = root.today, now = new Date();
+            if (root.sameDay(was, now))
+                return;
+            root.today = now;
+            if (root.editing || !root.sameDay(root.selected, was))
+                return;
+            if (root.zoom === "days" && root.year === was.getFullYear() && root.month === was.getMonth())
                 root.goToday();
+            else
+                root.selected = now;
         }
     }
-    property int year: today.getFullYear()
-    property int month: today.getMonth()
-    property date selected: today
+    property int year: new Date().getFullYear()
+    property int month: new Date().getMonth()
+    property date selected: new Date()
     property bool editing: false
     onEditingChanged: {
-        if (!editing)
+        if (!editing) {
             editId = 0;
-        else
+            if (keys)
+                forceActiveFocus();
+        } else
             zoom = "days";   // a reminder is for a day: back to the month
     }
     // editing an existing reminder (its id), or 0 for a new one; the weekdays it repeats on (0 = Sunday,
@@ -60,7 +79,7 @@ Item {
     }
     function startEdit(r: var): void {
         const t = Reminders.dueOf(r);
-        timeIn.text = r.time ? Qt.formatTime(t, Config.s.use24h ? "HH:mm" : "h:mm") : "";
+        timeIn.text = !r.time ? "" : Config.s.use24h ? Qt.formatTime(t, "HH:mm") : (t.getHours() % 12 || 12) + Qt.formatTime(t, ":mm");
         pm = t.getHours() >= 12;
         textIn.text = r.text;
         repeatDays = Reminders.daysOf(r);
@@ -73,6 +92,7 @@ Item {
         if (!q)
             return;
         Reminders.editRequest = null;
+        keys = true;
         startNew();
         timeIn.text = q.time ?? "";
         textIn.text = q.text ?? "";
@@ -103,20 +123,31 @@ Item {
             time = Qt.formatTime(p.date, "HH:mm");
             day = new Date(p.date.getFullYear(), p.date.getMonth(), p.date.getDate());
         }
-        if (editId)
-            Reminders.update(editId, day, time, textIn.text, ds);
-        else
-            Reminders.add(day, time, textIn.text, ds);
-        selected = day;
-        year = day.getFullYear();
-        month = day.getMonth();
+        // one that repeats keeps the day it started on, whichever of its days it was opened from
+        const old = Reminders.list.find(r => r.id === editId);
+        if (old && Reminders.repeats(old) && ds.length && !p.fromIso)
+            Reminders.update(editId, Reminders.addDays(Reminders.dueOf(old), p.empty ? 0 : dayShift), time, textIn.text, ds);
+        else {
+            if (editId)
+                Reminders.update(editId, day, time, textIn.text, ds);
+            else
+                Reminders.add(day, time, textIn.text, ds);
+            selected = day;
+            year = day.getFullYear();
+            month = day.getMonth();
+        }
         timeIn.text = "";
         textIn.text = "";
         repeatDays = [];
         editing = false;
     }
 
+    // turning a page: what is shown next comes in from the side it was on
+    property real turn: 0
+    Anim { id: turning; target: root; property: "turn"; to: 0; spring: false }
     function shift(d: int): void {
+        turning.from = d > 0 ? 1 : -1;
+        turning.restart();
         if (zoom === "months") {
             year += d;
             return;
@@ -195,7 +226,7 @@ Item {
                     Crumb { visible: root.zoom === "years"; text: root.decade + " – " + (root.decade + 9); clickable: false }
                 }
             }
-            // back to today (the title did this before it zoomed out)
+            // back to today
             Rectangle {
                 visible: root.zoom !== "days" || root.year !== root.today.getFullYear() || root.month !== root.today.getMonth() || !root.sameDay(root.selected, root.today)
                 implicitWidth: todayTxt.implicitWidth + 16
@@ -282,6 +313,8 @@ Item {
                     border.width: isSel && !isToday ? 1 : 0
                     border.color: Theme.primary
                     Behavior on color { CAnim {} }
+                    opacity: 1 - Math.abs(root.turn)
+                    transform: Translate { x: root.turn * 20 }
                     Txt {
                         anchors.centerIn: parent
                         text: cell.modelData.getDate()
@@ -302,8 +335,13 @@ Item {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: { root.selected = cell.modelData; root.editing = false; }
-                        onDoubleClicked: { root.selected = cell.modelData; root.startNew(); }
+                        // (a reminder that is being written moves to the day that is clicked)
+                        onClicked: {
+                            root.selected = cell.modelData;
+                            if (!textIn.text.trim())
+                                root.editing = false;
+                        }
+                        onDoubleClicked: if (!root.editing) root.startNew()
                     }
                 }
             }
@@ -434,7 +472,7 @@ Item {
                         wrapMode: Text.WordWrap
                         elide: Text.ElideNone
                         color: p && !p.ok ? Theme.error : Theme.primary
-                        text: !p ? "" : !p.ok ? p.error
+                        text: !p || p.empty ? "" : !p.ok ? p.error
                             : "→ " + Qt.formatDateTime(p.date, Clock.shortFormat) + " · " + Qt.formatDate(p.date, "ddd d MMM")
                               + " your time" + (p.zone ? " (from " + p.zone + ")" : "")
                               + (root.dayShift && root.repeatDays.length > 0 && root.repeatDays.length < 7 ? " · repeats " + root.repeatText(root.shiftedDays) : "")
@@ -528,6 +566,7 @@ Item {
                         Txt { text: Reminders.timeText(rem.modelData); color: Theme.subtext; font.pixelSize: 12; font.features: { "tnum": 1 } }
                         // click the text to edit it
                         Txt {
+                            textFormat: Text.PlainText
                             text: rem.modelData.text + (Reminders.repeats(rem.modelData) ? "  ·  " + Reminders.describe(rem.modelData) : "")
                             Layout.fillWidth: true
                             font.pixelSize: 12
@@ -568,6 +607,7 @@ Item {
     // one part of the title: highlights under the pointer, a click zooms out
     component Crumb: Rectangle {
         id: cr
+        opacity: 1 - Math.abs(root.turn)
         property alias text: crTxt.text
         property bool clickable: true
         signal clicked()
@@ -602,6 +642,8 @@ Item {
     }
     component ZoomCell: Rectangle {
         id: zc
+        opacity: 1 - Math.abs(root.turn)
+        transform: Translate { x: root.turn * 20 }
         property alias text: zcTxt.text
         property bool now: false     // this month / this year: filled like today
         property bool shown: false   // the one the calendar is on: outlined
@@ -656,6 +698,7 @@ Item {
             activeFocusOnTab: true
             clip: true
             Keys.onReturnPressed: f.accepted()
+            Keys.onEnterPressed: f.accepted()
             Keys.onEscapePressed: f.cancel()
             Txt { text: f.hint; color: Theme.subtext; visible: !ti.text; font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter }
         }
