@@ -44,6 +44,7 @@ ColumnLayout {
     property var notes: ({})               // name -> short note (e.g. a scale that was snapped)
     property int dragIdx: -1
     property var frozen: null              // canvas fit held still while dragging
+    signal discarded(int i)                // the drafts of card i (-1: of every card) went back to the saved values
 
     // ── confirm flow ────────────────────────────────────
     property bool pending: false
@@ -216,10 +217,12 @@ ColumnLayout {
         if (!b) return;
         patch(ds => { ds[i] = Model.clone(b); });
         setNote(b.name, "");
+        page.discarded(i);
     }
     function discardAll(): void {
         page.drafts = Model.clone(page.base);
         page.notes = ({});
+        page.discarded(-1);
     }
     function setMode(i: int, v: var): void {
         const d0 = page.drafts[i];
@@ -409,6 +412,7 @@ ColumnLayout {
         cdTimer.stop();
         HyprConf.update(n => { n.monitors = p; });
         rebuild();
+        page.discarded(-1);
         refreshLater.restart();
     }
 

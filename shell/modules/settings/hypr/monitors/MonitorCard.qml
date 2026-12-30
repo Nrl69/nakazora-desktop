@@ -40,6 +40,14 @@ SGroup {
     property bool customScale: false
     visible: !!dr
 
+    Connections {
+        target: card.page
+        function onDiscarded(i: int): void {
+            if (i < 0 || i === card.index)
+                card.customScale = false;
+        }
+    }
+
     component Chip: Rectangle {
         id: chip
         property string text
