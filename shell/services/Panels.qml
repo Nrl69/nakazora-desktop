@@ -151,10 +151,7 @@ Singleton {
                 root.say("No default " + kind + " app", "Pick one in Settings → Launcher.");
             return;
         }
-        if (Config.testMode)
-            e.execute();
-        else
-            Quickshell.execDetached(["uwsm", "app", "--", e.id + ".desktop"]);
+        Launcher.start(e);
     }
 
     Timer {

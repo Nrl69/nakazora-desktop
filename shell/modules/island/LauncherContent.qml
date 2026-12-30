@@ -140,11 +140,7 @@ Item {
         if (r.kind === "folder") {
             Launcher.openFolder(r.folder.path);
         } else {
-            Launcher.bump(r.app.id);
-            if (Config.testMode)
-                r.app.execute();
-            else
-                Quickshell.execDetached(["uwsm", "app", "--", r.app.id + ".desktop"]);
+            Launcher.start(r.app);
         }
         Panels.close();
     }
@@ -435,6 +431,8 @@ Item {
             Repeater {
                 model: {
                     const m = [{ label: menuBox.isPinned ? "Unpin" : "Pin to top", glyph: "keep", act: "pin" }];
+                    if (Config.s.dockMode !== "off" && menuBox.app)
+                        m.push({ label: DockApps.isPinned(menuBox.app.id) ? "Remove from dock" : "Keep in dock", glyph: "keep", act: "dock" });
                     if (root.menu !== null && root.menu.row)
                         m.push({ label: "Hide from launcher", glyph: "close", act: "hide" });   // undo in Settings → Launcher
                     return m;
@@ -462,6 +460,8 @@ Item {
                             const id = menuBox.app.id;
                             if (mi.modelData.act === "hide")
                                 Config.s.launcherHidden = [...Config.s.launcherHidden, id];
+                            else if (mi.modelData.act === "dock")
+                                DockApps.isPinned(id) ? DockApps.unpin(id) : DockApps.pin(id);
                             else if (menuBox.isPinned)
                                 Launcher.unpin(id);
                             else

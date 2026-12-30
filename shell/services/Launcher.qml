@@ -45,6 +45,21 @@ Singleton {
         usage = u;
         save();
     }
+    // Starts an app and counts it. uwsm gives every app a place of its own in the session; it takes the app's desktop id
+    // only if that has no unusual characters (Steam's shortcuts have spaces), any other app is started by its command.
+    property var startedAt: ({})      // { "desktop id": ms }, since the shell started
+    function start(e: var): void {
+        startedAt = Object.assign({}, startedAt, { [e.id]: Date.now() });
+        bump(e.id);
+        if (Config.testMode)
+            e.execute();
+        else if (e.id === "kitty")
+            Quickshell.execDetached(["uwsm", "app", "--", Quickshell.shellPath("../bin/nakazora-terminal")]);
+        else if (/^\w[\w.-]*$/.test(e.id))
+            Quickshell.execDetached(["uwsm", "app", "--", e.id + ".desktop"]);
+        else
+            Quickshell.execDetached({ command: ["uwsm", "app", ...(e.runInTerminal ? ["-T"] : []), "--", ...e.command], workingDirectory: e.workingDirectory });
+    }
     function save(): void {
         usageFile.setText(JSON.stringify({ usage: root.usage, indexedAt: root.indexedAt, indexedFor: root.indexedFor }));
     }

@@ -58,6 +58,7 @@ shell/
   modules/
     island/              the bar at the top and everything it grows into, one file per panel
     desktop/             calendar, to-do list, weather
+    Dock.qml  dock/      the dock: its window, its icons and their menu; what is in it: services/DockApps.qml
     settings/            the Settings window
       pages.js           list of all pages; a new page is one line here and one file
       pages/             the shell's own settings

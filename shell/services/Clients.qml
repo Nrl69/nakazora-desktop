@@ -20,6 +20,12 @@ Singleton {
         return wsId !== undefined && wsId !== null && fullscreenWs.includes(wsId);
     }
 
+    // the screens that have the special workspace (scratchpad) open
+    property var special: ({})
+    function specialOn(screenName: string): bool {
+        return special[screenName] ?? !!Hyprland.monitors.values.find(m => m.name === screenName)?.lastIpcObject?.specialWorkspace?.name;
+    }
+
     function refresh(): void {
         if (proc.running)
             again = true;
@@ -36,6 +42,10 @@ Singleton {
         function onRawEvent(e) {
             if (root.watched.includes(e.name))
                 debounce.restart();
+            if (e.name === "activespecial") {       // "special:name,screen", or ",screen" when it closes
+                const [name, screen] = e.data.split(",");
+                root.special = Object.assign({}, root.special, { [screen]: name !== "" });
+            }
         }
     }
     Timer {

@@ -3,35 +3,48 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Hyprland
-import Quickshell.Widgets
 import qs
 import qs.components
 import qs.services
+import "dock"
 
 // Bottom dock. Modes: always (reserves space) or autohide (slides up when the cursor
-// touches the bottom edge, or when the workspace is empty).
+// touches the bottom edge, or when the workspace is empty). What is in it: services/DockApps.qml.
 PanelWindow {
     id: win
     required property ShellScreen modelData
     screen: modelData
 
     readonly property bool autohide: Config.s.dockMode === "autohide"
-    readonly property HyprlandMonitor monitor: Hyprland.monitorFor(screen)
-    readonly property bool wsEmpty: (monitor?.activeWorkspace?.toplevels.values.length ?? 0) === 0
+    readonly property HyprlandMonitor monitor: Hyprland.monitors.values.find(m => m.name === screen?.name) ?? null
+    readonly property bool wsEmpty: monitor?.activeWorkspace?.toplevels.values.length === 0 && !Clients.specialOn(monitor.name)
     property bool hovered: false
     // a real full-screen window on this screen hides the dock (it slides down) until full screen ends
-    readonly property bool fsHide: Config.s.hideOnFullscreen && Clients.fullscreenOn(monitor?.activeWorkspace?.id)
-    readonly property bool show: Config.s.dockMode !== "off" && !fsHide && (!autohide || hovered || wsEmpty)
+    readonly property bool fsOn: Clients.fullscreenOn(monitor?.activeWorkspace?.id)
+    readonly property bool fsHide: Config.s.hideOnFullscreen && fsOn
+    readonly property bool show: !closing && !fsHide && count > 0 && (!autohide || hovered || menu.visible || wsEmpty)
 
-    // auto-hide only: 0 hidden → 1 shown (slides / sinks). Turning the dock on/off uses the pop below.
-    // (stays 1 while turning off, so the off animation is only the pop, not an auto-hide slide down)
-    property real t: show || closing ? 1 : 0
+    // auto-hide only: 0 hidden → 1 shown (slides / sinks). Turning the dock on/off uses the pop below, and leaves
+    // this as it is: a hidden dock must not come up just to go away.
+    property bool up: false
+    onShowChanged: if (!closing) up = show
+    Component.onCompleted: up = show
+    property real t: up ? 1 : 0
     Behavior on t { Anim {} }
+
+    // ── the row of icons ──
+    readonly property int count: DockApps.keys.length
+    // each icon's share of the dock; smaller when there are more than fit on the screen
+    readonly property int slot: Math.min(54, Math.floor((screen.width - 60) / Math.max(1, count)))
+    readonly property int pad: 9
+    readonly property real normalWidth: count * slot + 2 * pad
+    // The icons are placed by this, which grows and shrinks together with the dock: so they glide with it.
+    property real rowWidth: normalWidth
+    Behavior on rowWidth { Anim {} }
 
     // turning the dock on/off, like the top bar: a circle appears in the middle and opens out to both
     // sides; turning off closes into a circle that shrinks away (the window is destroyed afterwards)
     readonly property bool closing: Config.s.dockMode === "off"
-    readonly property real normalWidth: row.implicitWidth + 24
     // The window is created when the dock is turned on (pops in from a circle) and removed after the
     // close animation when it is turned off (shell.qml keeps it alive long enough).
     property bool popping: false
@@ -64,13 +77,32 @@ PanelWindow {
     implicitWidth: screen.width
     implicitHeight: 96 + Config.s.gap
     color: "transparent"
-    exclusiveZone: Config.s.dockMode === "always" ? (Config.s.barMode === "notch" ? 62 : 64 + Config.s.gap) : 0
+    exclusiveZone: Config.s.dockMode === "always" && count > 0 ? (Config.s.barMode === "notch" ? 62 : 64 + Config.s.gap) : 0
     exclusionMode: Config.s.dockMode === "always" ? ExclusionMode.Normal : ExclusionMode.Ignore
     WlrLayershell.namespace: "island-dock"
+    // over a full-screen window too, if that isn't set to hide it
+    WlrLayershell.layer: fsOn && !fsHide ? WlrLayer.Overlay : WlrLayer.Top
 
-    // shown: the dock itself takes clicks; hidden: a 3 px strip at the bottom edge wakes it up
+    // shown: the dock takes clicks; hidden: a 3 px strip at the bottom edge wakes it up
+    readonly property Item area: closing || fsHide || count === 0 ? null : show ? dock : edge
     mask: Region {
-        item: win.closing || win.fsHide ? null : (win.show ? dock : edge)
+        item: win.area
+        topLeftRadius: win.show ? dock.topLeftRadius : 0
+        topRightRadius: win.show ? dock.topRightRadius : 0
+        bottomLeftRadius: win.show ? dock.bottomLeftRadius : 0
+        bottomRightRadius: win.show ? dock.bottomRightRadius : 0
+        Region { item: win.area === dock ? foot : null }
+    }
+    // Below the dock: its ears, and with auto-hide also the gap down to the screen edge, where the pointer still is
+    // after it has woken the dock up.
+    Item {
+        id: foot
+        readonly property real ears: 14 * win.fuse
+        readonly property real from: dock.y + dock.height - ears
+        x: dock.x - ears
+        width: dock.width + 2 * ears
+        y: from
+        height: win.autohide || ears > 0 ? Math.max(0, win.height - from) : 0
     }
     Item {
         id: edge
@@ -96,48 +128,37 @@ PanelWindow {
         onTriggered: win.hovered = false
     }
 
-    readonly property rect screenRect: Qt.rect((screen.width - width) / 2 + dock.x, screen.height - height + dock.y, dock.width, dock.height)
+    // for the click catcher of the island's panels: what it has to leave free
+    function onScreen(i: Item): rect {
+        return i ? Qt.rect((screen.width - width) / 2 + i.x, screen.height - height + i.y, i.width, i.height) : Qt.rect(0, 0, 0, 0);
+    }
+    readonly property rect screenRect: onScreen(area)
     onScreenRectChanged: Panels.setRect("dock", screen.name, screenRect)
     Component.onDestruction: Panels.setRect("dock", screen.name, Qt.rect(0, 0, 0, 0))
-
-    readonly property var toplevels: ToplevelManager.toplevels.values
-    function idOf(t: var): string {
-        return (t?.appId ?? "").toLowerCase();
-    }
-    function entryFor(id: string): var {
-        return DesktopEntries.byId(id) ?? DesktopEntries.heuristicLookup(id);
-    }
-    // pinned entries first, then any running app that isn't pinned
-    readonly property var apps: {
-        const out = [];
-        const seen = new Set();
-        for (const id of Config.s.pinned) {
-            const e = entryFor(id);
-            const key = (e?.startupClass || e?.id || id).toLowerCase();
-            out.push({ key, alt: id.toLowerCase(), entry: e });
-            seen.add(key); seen.add(id.toLowerCase());
-        }
-        for (const t of toplevels) {
-            const k = idOf(t);
-            if (!k || k === "org.quickshell" || seen.has(k)) continue;
-            seen.add(k);
-            out.push({ key: k, alt: k, entry: entryFor(k) });
-        }
-        return out;
-    }
 
     // 0 = floating dock, 1 = notch attached to the bottom edge (follows the top bar's Notch mode)
     // n runs LINEARLY in time; each phase below gets its own easing (easing n itself would make the slide
     // finish in the first ~25% of the time and the fuse crawl through the remaining ~75%)
-    property real n: Config.s.barMode === "notch" ? 1 : 0
-    Behavior on n { NumberAnimation { duration: Config.animations ? Config.s.animSpeed * 2.4 : 0 } }
+    // `notch` is where it is going. It changes only when n has arrived: the way there and the way back have different
+    // curves, and changing in the middle would make the dock jump.
+    property bool notch: Config.s.barMode === "notch"     // (its first value; from then on turn() sets it)
+    function turn(): void {
+        if (!morph.running)
+            notch = Config.s.barMode === "notch";
+    }
+    Connections {
+        target: Config.s
+        function onBarModeChanged() { win.turn(); }
+    }
+    property real n: notch ? 1 : 0
+    Behavior on n { NumberAnimation { id: morph; duration: Config.animations ? Config.s.animSpeed * 2.4 : 0; onRunningChanged: win.turn() } }
     EasingCurve { id: phaseEase; curve.bezierCurve: [0.2, 0, 0, 1, 1, 1] }
     // same two phases as the island: slide to the edge, then fuse (corners square off, ears grow);
     // they overlap between 0.45 and 0.6 so the hand-off reads as one motion
     readonly property real move: phaseEase.valueAt(Math.min(1, n / 0.6))
     // corners: arriving = grow from the moment the bar touches the edge, during the bounce;
     // leaving = shrink back first, before the bar glides away
-    readonly property real fuse: Config.s.barMode === "notch"
+    readonly property real fuse: notch
         ? phaseEase.valueAt(Math.max(0, Math.min(1, (n - 0.21) / 0.5)))
         : phaseEase.valueAt(Math.max(0, Math.min(1, (n - 0.7) / 0.3)))
     // distance from the screen edge during the island <-> notch switch (px, away from the edge).
@@ -151,7 +172,7 @@ PanelWindow {
     }
     readonly property real edgeOffset: {
         const t = n, g = Config.s.gap;
-        if (Config.s.barMode === "notch")
+        if (notch)
             return g * (1 - dockSpring(t));
         return t >= 0.7 ? 0 : g * (1 - Math.pow(t / 0.7, 3));
     }
@@ -193,8 +214,7 @@ PanelWindow {
     Rectangle {
         id: dock
         anchors.horizontalCenter: parent.horizontalCenter
-        // floating: slides down and fades; notch: sinks into the bottom edge (height shrinks to 0)
-        // notch dock hides by sinking (height → 0); floating dock hides by sliding down
+        // a notch dock hides by sinking into the edge (height → 0), a floating one by sliding down past it
         height: Math.min(win.popH, win.n > 0.5 ? win.fullH * win.t : win.fullH)
         // floating dock: grows around its own centre (the circle); notch dock: rises from the bottom edge
         y: win.height - height - win.edgeOffset + (win.n > 0.5 ? 0 : (1 - win.t) * (win.fullH + Config.s.gap + 12) - (win.fullH - height) / 2)
@@ -205,88 +225,94 @@ PanelWindow {
         bottomRightRadius: 22 * (1 - win.fuse)
         color: Theme.island
         Behavior on color { CAnim {} }   // the island animates its colour; without this the dock (and its ears) snap
-        opacity: win.n > 0.5 ? 1 : Math.min(1, win.t * 1.4)
-        visible: height > 0.5
+        visible: height > 0.5 && win.count > 0
         // no clip on the dock itself (it makes its edge jump while moving); the icons are clipped below
 
         Item {
             anchors.fill: parent
             clip: true
             // icons fade in as the dock opens to the sides (and out early when it closes)
-            opacity: Math.max(0, Math.min(1, (dock.width - 0.55 * win.normalWidth) / (0.35 * win.normalWidth)))
-            Row {
+            opacity: Math.max(0, Math.min(1, (dock.width - 0.55 * win.rowWidth) / (0.35 * win.rowWidth)))
+            // (the list itself never moves: that would cut the fading of its icons short)
+            Item {
                 id: row
-                // centred while the dock opens/closes or grows for a new app (icons glide, nothing jumps);
-                // at full width this is the normal 12 px left padding
-                x: (dock.width - win.normalWidth) / 2 + 12
-                y: (win.fullH - height) / 2
-                spacing: 6
-                move: Transition { Anim { properties: "x" } }
-                Repeater {
-                    // diffed model: when the set of apps changes (an unpinned app opens or closes) only that icon
-                    // is created/destroyed; a plain JS array would rebuild every icon and reset their hover/lift
-                    model: ScriptModel {
-                        values: win.apps
-                        objectProp: "key"
-                    }
-                    Item {
-                        id: app
-                        required property var modelData
-                        readonly property var windows: win.toplevels.filter(t => {
-                            const k = win.idOf(t);
-                            return k === modelData.key || k === modelData.alt;
-                        })
-                        readonly property bool running: windows.length > 0
-                        readonly property bool focused: windows.some(t => t.activated)
-                        width: 48
-                        height: 62
-
-                        IconImage {
-                            id: icon
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            // centred; hover lifts it, an open app stays lifted a little
-                            y: (parent.height - height) / 2 - (area.containsMouse ? 7 : (app.running ? 3 : 0))
-                            implicitSize: 40
-                            scale: area.containsMouse ? 1.08 : 1
-                            source: Theme.icon(app.modelData.entry?.icon ?? app.modelData.key, "application-x-executable")
-                            Behavior on y { Anim { ms: 220 } }
-                            Behavior on scale { Anim { ms: 220 } }
-                        }
-                        Rectangle {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            anchors.bottom: parent.bottom
-                            anchors.bottomMargin: 4
-                            width: app.focused ? 14 : 5
-                            height: 4
-                            radius: 2
-                            opacity: app.running ? 1 : 0
-                            visible: opacity > 0
-                            color: app.focused ? Theme.primary : Theme.subtext
-                            Behavior on width { Anim { ms: 220 } }
-                            Behavior on opacity { Anim { spring: false; ms: 220 } }
-                            Behavior on color { CAnim { duration: Config.animations ? 220 : 0 } }
-                        }
-                        MouseArea {
-                            id: area
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                Panels.close();
-                                if (app.running) {
-                                    const active = app.windows.findIndex(t => t.activated);
-                                    app.windows[(active + 1) % app.windows.length].activate();
-                                } else if (app.modelData.entry) {
-                                    if (Config.testMode)
-                                        app.modelData.entry.execute();
-                                    else
-                                        Quickshell.execDetached(["uwsm", "app", "--", app.modelData.entry.id + ".desktop"]);
-                                }
-                            }
-                        }
+                x: (dock.width - win.rowWidth) / 2 + win.pad
+                ListView {
+                    id: icons
+                    width: win.width      // (wider than needed: an icon that fades away is dropped once it is outside)
+                    height: win.fullH
+                    orientation: ListView.Horizontal
+                    interactive: false
+                    // the keys only: an app that changes keeps its icon, and only one that comes or goes is made or removed
+                    model: ScriptModel { values: DockApps.keys }
+                    delegate: DockIcon { dock: win }
+                    add: Transition { Anim { properties: "opacity,scale"; from: 0; to: 1; spring: false } }
+                    remove: Transition { Anim { properties: "opacity,scale"; to: 0; spring: false; ms: Config.s.animSpeed / 2 } }
+                    move: Transition { Anim { property: "x"; spring: false; ms: 220 } }
+                    displaced: Transition {
+                        Anim { property: "x"; spring: false; ms: 220 }
+                        // (an icon caught halfway through coming in must still arrive)
+                        Anim { properties: "opacity,scale"; to: 1; spring: false }
                     }
                 }
             }
         }
+        // (only looks at the press: the icon under the pointer still gets it)
+        Item {
+            anchors.fill: parent
+            PointHandler { onActiveChanged: if (active) Panels.clicked() }
+        }
+    }
+
+    // ── the name of the app under the pointer ──
+    readonly property Item pointed: icons.contentItem.children.find(i => i.hovered === true && !i.dragging) ?? null
+    property string name
+    property real nameX
+    onPointedChanged: {
+        if (pointed) {
+            name = Qt.binding(() => pointed?.app.name ?? name);
+            nameX = Qt.binding(() => pointed ? dock.x + row.x + pointed.x + slot / 2 : nameX);
+        }
+    }
+    Rectangle {
+        id: label
+        readonly property bool on: win.pointed !== null && win.show && !menu.visible && win.name !== ""
+        opacity: on ? 1 : 0
+        visible: opacity > 0
+        Behavior on opacity { Anim { spring: false; ms: 160 } }
+        x: Math.max(4, Math.min(parent.width - width - 4, win.nameX - width / 2))
+        y: dock.y - height - (on ? 6 : 2)
+        Behavior on x { enabled: label.visible; Anim { spring: false; ms: 160 } }
+        Behavior on y { Anim { spring: false; ms: 160 } }
+        width: Math.min(260, nameTxt.implicitWidth + 22)
+        height: 26
+        radius: 13
+        color: Theme.surface
+        border.width: 1
+        border.color: Theme.outline
+        Txt { id: nameTxt; textFormat: Text.PlainText; anchors.centerIn: parent; width: parent.width - 20; horizontalAlignment: Text.AlignHCenter; text: win.name; font.pixelSize: 12 }
+    }
+
+    function openMenu(icon: Item): void {
+        menu.show(icon.app, dock.x + row.x + icon.x + slot / 2, dock.y);
+    }
+    function closeMenu(): void {
+        menu.visible = false;
+    }
+    // both take the keyboard away from the menu
+    readonly property HyprlandWorkspace workspace: monitor?.activeWorkspace ?? null
+    onWorkspaceChanged: closeMenu()
+    Connections {
+        target: Panels
+        function onOpenChanged(): void { win.closeMenu(); }
+    }
+    DockMenu {
+        id: menu
+        anchor.window: win
+    }
+    // the keyboard is with the dock or with its menu while the menu is open
+    Item {
+        focus: true
+        Keys.onEscapePressed: win.closeMenu()
     }
 }
