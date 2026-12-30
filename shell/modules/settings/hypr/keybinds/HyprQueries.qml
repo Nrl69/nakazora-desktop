@@ -1,5 +1,5 @@
-// What the Keybinds page (../KeybindsPage.qml) reads from outside: the live binds, the config reader's
-// view of hyprland.lua, the pick lists for the editor and the action catalog. Writes nothing.
+// What the Keybinds page (../KeybindsPage.qml) reads from outside: the config reader's view of
+// hyprland.lua, the pick lists for the editor and the action catalog. Writes nothing.
 // Adapted from HyprMod (GPL-3.0).
 import QtQuick
 import Quickshell
@@ -13,9 +13,8 @@ Scope {
     id: queries
 
     property var catalog: ({ groups: [] })      // data/dispatchers.json
-    property var live: []                       // hyprctl -j binds
-    property string liveError: ""
-    property var reader: null                   // scripts/hypr-binds.lua output { binds, unbinds, errors }
+    property var reader: null                   // scripts/hypr-binds.lua output { binds, shortcuts, errors }
+    property string readerSaid: ""              // what is in it apart from the picked keys
     property bool readerRan: false
     property bool readerTimedOut: false
     property string readerStderr: ""
@@ -27,16 +26,6 @@ Scope {
 
     readonly property string entryFile: Config.hyprDir + "/hyprland.lua"
 
-    function refreshAll() {
-        refreshLive();
-        runReader();
-    }
-    function refreshLive() {
-        if (liveProc.running)
-            liveTimer.restart();        // try again once the running query is done
-        else
-            liveProc.running = true;
-    }
     function runReader() {
         if (readerProc.running)
             return;
@@ -50,15 +39,6 @@ Scope {
         devProc.running = true;
         grabProbe.running = true;
         symProbe.running = true;
-    }
-    function parseLive(txt) {
-        try {
-            const j = JSON.parse(txt);
-            live = Array.isArray(j) ? j : [];
-            liveError = "";
-        } catch (err) {
-            liveError = "hyprctl gave no readable list of shortcuts.";
-        }
     }
     function parseClients(txt) {
         try {
@@ -78,11 +58,13 @@ Scope {
             const j = JSON.parse(txt);
             if (!Binds.isObj(j))
                 throw new Error("not an object");
-            reader = {
-                binds: Array.isArray(j.binds) ? j.binds : [],
-                unbinds: Array.isArray(j.unbinds) ? j.unbinds : [],
-                errors: Array.isArray(j.errors) ? j.errors.map(String) : []
-            };
+            const list = v => Array.isArray(v) ? v : [];
+            // every change of a key reloads Hyprland: the list only has to be made anew when more than that is new
+            const said = JSON.stringify([list(j.shortcuts).map(s => [s.name, s.group, s.set, s.default]), list(j.binds).filter(b => !b.named), j.errors]);
+            if (reader && said === readerSaid)
+                return;
+            readerSaid = said;
+            reader = { binds: list(j.binds), shortcuts: list(j.shortcuts), errors: list(j.errors).map(String) };
         } catch (err) {
             reader = null;
         }
@@ -92,20 +74,12 @@ Scope {
             return "";
         const s = readerStderr.trim();
         if (/^lua5\.4: cannot open \S*hypr-binds\.lua\b/.test(s))
-            return "The config reader (scripts/hypr-binds.lua) isn't installed, so existing shortcuts show their action as “Lua bind”.";
+            return "The config reader (scripts/hypr-binds.lua) isn't installed, so only your own shortcuts are listed.";
         const why = readerTimedOut ? "it took longer than 10 s" : (s.split("\n")[0] || "no output");
-        return "Couldn't read the config: " + why + " — actions shown as “Lua bind”.";
+        return "Couldn't read the config: " + why + ". Only your own shortcuts are listed.";
     }
     readonly property string readerPartial: reader && reader.errors.length ? "Parts of the config couldn't be read: " + reader.errors.join("; ") : ""
 
-    Process {
-        id: liveProc
-        command: ["hyprctl", "-j", "binds"]
-        stdout: StdioCollector {
-            id: liveOut
-            onStreamFinished: queries.parseLive(liveOut.text)
-        }
-    }
     Process {
         id: readerProc
         command: ["lua5.4", Quickshell.shellPath("scripts/hypr-binds.lua"), queries.entryFile, HyprConf.target]
@@ -183,27 +157,21 @@ Scope {
             }
         }
     }
-    // HyprConf saves 300 ms after a change and then reloads Hyprland
+    // someone may have changed user.lua
     Timer {
-        id: liveTimer
-        interval: 1200
-        onTriggered: queries.refreshLive()
-    }
-    Connections {
-        target: HyprConf
-        function onDChanged() {
-            liveTimer.restart();
-        }
+        id: readTimer
+        interval: 500
+        onTriggered: queries.runReader()
     }
     Connections {
         target: Hyprland
         function onRawEvent(e) {
             if (e.name === "configreloaded")
-                liveTimer.restart();
+                readTimer.restart();
         }
     }
     Component.onCompleted: {
-        refreshAll();
+        runReader();
         grabProbe.running = true;
         symProbe.running = true;
     }

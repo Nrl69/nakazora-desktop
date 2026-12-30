@@ -31,7 +31,8 @@ ColumnLayout {
     readonly property var sigs: {
         const m = Object.create(null);
         for (const n of profileNames)
-            m[n] = canon(profiles[n]);
+            // a profile from an older version has no `shortcuts`
+            m[n] = canon(Object.assign({ shortcuts: {} }, profiles[n]));
         return m;
     }
     readonly property string matchName: profileNames.find(n => sigs[n] === curSig) ?? ""
@@ -58,7 +59,7 @@ ColumnLayout {
         const o = s ? s.options : null;
         return {
             options: o && typeof o === "object" ? Object.keys(o).length : 0,
-            keybinds: len(s?.binds) + len(s?.unbinds),
+            keybinds: len(s?.binds) + len(s?.unbinds) + Object.keys(s?.shortcuts ?? {}).length,
             rules: len(s?.windowRules) + len(s?.layerRules) + len(s?.workspaceRules),
             monitors: len(s?.monitors),
             animations: len(s?.animations) + len(s?.curves),

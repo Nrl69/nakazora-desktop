@@ -97,7 +97,7 @@ The key with the Windows logo is called Super.
 | `Super` `L` | Lock |
 | `Ctrl` `Alt` `Del` | Log out, restart, power off |
 
-All of them are in Settings → Input → Keybinds, where you can also add your own.
+All of them are in Settings → Input → Keybinds. Click the keys of one and press the new ones to change it. You can also add your own there, or block keys that apps shouldn't get, like `Ctrl` `Q`.
 
 ## Updates
 

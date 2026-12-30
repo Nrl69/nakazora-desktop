@@ -13,6 +13,10 @@ Rectangle {
     property string glyph: ""
     property bool bad: false
     signal edited(string text)
+    signal accepted()
+    function focusInput() {
+        lfInput.forceActiveFocus();
+    }
     implicitWidth: 240
     implicitHeight: 34
     radius: 12
@@ -43,6 +47,7 @@ Rectangle {
         clip: true
         selectByMouse: true
         onTextEdited: lf.edited(lfInput.text)
+        onAccepted: lf.accepted()
         Txt {
             anchors.verticalCenter: parent.verticalCenter
             width: parent.width

@@ -1,4 +1,4 @@
-// Small round action on a row, transparent until hovered. Used by OwnRow.qml, ExistingRow.qml and ArgRow.qml.
+// Small round action on a row, transparent until hovered. Used by ShortcutRow.qml and ArgRow.qml.
 // Adapted from HyprMod (GPL-3.0).
 import QtQuick
 import qs

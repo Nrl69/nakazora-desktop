@@ -18,7 +18,7 @@ SDialog {
     readonly property alias recorder: keyRecorder
     readonly property bool showCodeOption: !keyRecorder.recording && dlg.page.lastCode > 0 && dlg.page.keysOk && !/^(code:|mouse)/i.test(dlg.page.draftParsed.key)
 
-    title: dlg.page.editIndex >= 0 || dlg.page.overrideOf !== "" ? "Edit shortcut" : "Add shortcut"
+    title: dlg.page.editIndex >= 0 ? "Edit shortcut" : "Add shortcut"
     acceptText: "Save"
     canAccept: dlg.page.canSave
     onAccepted: {
@@ -134,9 +134,9 @@ SDialog {
             }
         }
         SRow {
-            visible: dlg.page.exConflicts.length > 0
-            label: dlg.page.exConflicts.length > 1 ? "Turn off the other ones" : "Turn off the other one"
-            sub: "Switches off the shortcut from the config, like editing it would"
+            visible: dlg.page.draftFree.length > 0
+            label: "Use them here only"
+            sub: "Takes these keys away from the others"
             SSwitch {
                 on: dlg.page.draft.turnOff === true
                 onToggled: dlg.page.setDraft("turnOff", dlg.page.draft.turnOff !== true)
@@ -147,10 +147,6 @@ SDialog {
     // action
     SGroup {
         title: "Action"
-        Hint {
-            visible: dlg.page.editorNote !== "" && !dlg.page.draftEntry && !dlg.page.draft.custom
-            text: dlg.page.editorNote
-        }
         SRow {
             visible: !!dlg.page.draft.custom
             label: "Custom action"

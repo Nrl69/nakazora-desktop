@@ -7,7 +7,8 @@ import qs
 
 // Reads and writes Hyprland's settings for the Settings window.
 // - The data is kept in hypr.json (state folder) and written as one Lua file, `target`, which
-//   hypr/hyprland.lua loads.
+//   hypr/hyprland.lua loads. The keys picked for shortcuts of hypr/hyprland/keybinds.lua go into a second
+//   one, `shortcutsFile`, which is loaded before those shortcuts are made.
 // - An option is applied at once with `hyprctl eval` and saved. Binds, rules, curves, animations, monitors,
 //   variables and autostart are saved and applied with `hyprctl reload`.
 // - Without a readable hypr.json (first start) the data is read from `target`.
@@ -25,6 +26,7 @@ Singleton {
     id: root
 
     readonly property string target: Config.configDir + "/hyprland-gui.lua"
+    readonly property string shortcutsFile: Config.configDir + "/shortcuts.lua"
 
     property var schema: ({ groups: [] })
     property var d: empty()
@@ -40,7 +42,7 @@ Singleton {
     }
 
     function empty(): var {
-        return { version: 1, options: {}, env: [], curves: [], animations: [], monitors: [], binds: [], unbinds: [],
+        return { version: 1, options: {}, env: [], curves: [], animations: [], monitors: [], shortcuts: {}, binds: [], unbinds: [],
                  windowRules: [], layerRules: [], workspaceRules: [], autostart: [], profiles: {} };
     }
 
@@ -188,6 +190,14 @@ Singleton {
         }
         return L.join("\n");
     }
+    function generateShortcuts(): string {
+        const L = ["-- Written by Nakazora's Settings → Keybinds: the shortcuts of hypr/hyprland/keybinds.lua that have other keys.",
+                   "-- Change them there: this file is overwritten.", "return {"];
+        for (const name of Object.keys(d.shortcuts).sort())
+            L.push(`    [${lua(name)}] = ${lua(d.shortcuts[name])},`);
+        L.push("}", "");
+        return L.join("\n");
+    }
     // drop UI-only fields before writing a rule
     function strip(r: var): var {
         const o = Object.assign({}, r);
@@ -208,7 +218,8 @@ Singleton {
     function loadProfile(name: string): void {
         const p = d.profiles[name];
         if (!p) return;
-        const n = JSON.parse(JSON.stringify(p));
+        // a profile from an older version has no `shortcuts`
+        const n = Object.assign(empty(), JSON.parse(JSON.stringify(p)));
         n.profiles = d.profiles;
         d = n;
         saveSoon(true);
@@ -229,19 +240,42 @@ Singleton {
         interval: 300
         onTriggered: {
             store.setText(JSON.stringify(root.d, null, 2));
-            out.setText(root.generate());
+            root.write(keys, root.generateShortcuts(), root.writeSettings);
+        }
+    }
+    // First the shortcuts file, then the settings, then the reload. A FileView neither writes nor reports
+    // anything when it gets the text it already has, so that case goes straight to the next step.
+    function write(file: FileView, text: string, next: var): void {
+        if (file.text() === text)
+            next();
+        else
+            file.setText(text);
+    }
+    function writeSettings(): void {
+        write(out, generate(), reload);
+    }
+    function reload(): void {
+        if (!reloadPending)
+            return;
+        reloadPending = false;
+        run(["hyprctl", "reload"]);
+    }
+    FileView {
+        id: keys
+        path: root.shortcutsFile
+        atomicWrites: true
+        printErrors: false           // it doesn't exist before the first change
+        onSaved: root.writeSettings()
+        onSaveFailed: err => {
+            console.warn("HyprConf: could not write", root.shortcutsFile, FileViewError.toString(err));
+            root.writeSettings();
         }
     }
     FileView {
         id: out
         path: root.target
         atomicWrites: true
-        onSaved: {
-            if (root.reloadPending) {
-                root.reloadPending = false;
-                root.run(["hyprctl", "reload"]);
-            }
-        }
+        onSaved: root.reload()
         onSaveFailed: err => console.warn("HyprConf: could not write", root.target, FileViewError.toString(err))
     }
     FileView {
@@ -266,15 +300,17 @@ Singleton {
     // first start, or hypr.json is damaged: takes over what `target` already says
     Process {
         id: importer
-        command: ["lua5.4", Quickshell.shellPath("scripts/hypr-import.lua"), root.target]
+        command: ["lua5.4", Quickshell.shellPath("scripts/hypr-import.lua"), root.target, root.shortcutsFile]
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
                     const imp = JSON.parse(text);
                     const n = root.empty();
-                    for (const k of ["options", "env", "curves", "animations", "monitors", "binds", "unbinds", "windowRules", "layerRules", "workspaceRules", "autostart"])
+                    for (const k of ["options", "env", "curves", "animations", "monitors", "shortcuts", "binds", "unbinds", "windowRules", "layerRules", "workspaceRules", "autostart"])
                         if (imp[k]) n[k] = imp[k];
-                    if (Array.isArray(n.options)) n.options = {};
+                    // an empty table of Lua arrives as a list
+                    for (const k of ["options", "shortcuts"])
+                        if (Array.isArray(n[k])) n[k] = {};
                     root.d = n;
                     root.loaded = true;
                     root.importNote = imp.unsupported?.length ? "Not imported: " + imp.unsupported.join(", ") : "";

@@ -1,6 +1,6 @@
 -- Reads a Hyprland Lua file without applying it: every hl.* call is
 -- replaced by a recorder, then the recorded settings are printed as JSON.
--- usage: lua5.4 hypr-import.lua <file.lua>
+-- usage: lua5.4 hypr-import.lua <file.lua> [shortcuts.lua, printed as `shortcuts`]
 local out = { options = {}, env = {}, curves = {}, animations = {}, monitors = {}, binds = {}, unbinds = {},
               windowRules = {}, layerRules = {}, workspaceRules = {}, autostart = {}, unsupported = {} }
 
@@ -54,6 +54,8 @@ require = function(m) table.insert(out.unsupported, "require " .. tostring(m)) e
 
 local ok, err = pcall(dofile, arg[1])
 if not ok then out.error = tostring(err) end
+local found, shortcuts = pcall(dofile, arg[2] or "")
+out.shortcuts = found and type(shortcuts) == "table" and shortcuts or nil
 
 -- minimal JSON encoder
 local function enc(v)

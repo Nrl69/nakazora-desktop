@@ -3,6 +3,7 @@
 --
 -- Load order (later files win):
 --   hyprland/*.lua                          the base
+--   ~/.config/nakazora/shortcuts.lua        keys picked in Settings → Keybinds, for hyprland/keybinds.lua
 --   ~/.config/nakazora/hyprland-gui.lua     written by the Settings window
 --   ~/.config/nakazora/user.lua             your own lines
 
@@ -26,6 +27,7 @@ require("hyprland.decoration")
 require("hyprland.group")
 require("hyprland.rules")
 require("hyprland.execs")
+require("utils.shortcuts").load(conf .. "/shortcuts.lua")
 require("hyprland.keybinds")
 
 hl.animation({ leaf = "fadePopups", enabled = true, speed = 1, bezier = "default" })

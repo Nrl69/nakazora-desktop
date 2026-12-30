@@ -47,7 +47,7 @@ var LIST = [
     { header: "Input", icon: "keyboard" },
     { icon: "keyboard", label: "Keyboard & mouse", desc: "Keyboard, mouse and touchpad.", groups: ["input"] },
     { icon: "swipe", label: "Gestures", adv: true, desc: "Touchpad and touchscreen workspace swipes.", groups: ["gestures"] },
-    { icon: "keyboard_command_key", label: "Keybinds", desc: "Your shortcuts and the existing ones.", url: "hypr/KeybindsPage.qml",
+    { icon: "keyboard_command_key", label: "Keybinds", desc: "Click the keys of a shortcut, then press the new ones.", url: "hypr/KeybindsPage.qml",
       keywords: ["Shortcuts", "Your shortcuts", "Add shortcut", "Keys", "Action", "Mouse drag", "Mouse button", "Submap", "Repeat while held", "Run on key release",
                  "Run on long press", "Works on the lock screen", "Volume up", "Screen brightness up", "Print screen", "SUPER", "ALT", "CTRL", "SHIFT"] },
     { header: "System", icon: "settings" },

@@ -150,12 +150,12 @@ FloatingWindow {
         });
         return out;
     }
-    // your own entries in the list pages (keybinds, rules, autostart, env), rebuilt only when searching
+    // entries of the list pages (keybinds, rules, autostart, env), rebuilt only when searching
     // starts or the data changes, not per keystroke
     readonly property var dataIndex: win.searching ? win.buildData(HyprConf.d, win.configBinds) : []
     // the shortcuts of the Hyprland settings (keybinds.lua, user.lua), not only the ones made here: read once
     // per window, the first time a search starts, with the same reader the Keybinds page uses
-    property var configBinds: []
+    property var configBinds: ({})
     property bool configBindsRead: false
     onSearchingChanged: {
         if (searching && !configBindsRead) {
@@ -169,7 +169,7 @@ FloatingWindow {
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
-                    win.configBinds = JSON.parse(text).binds ?? [];
+                    win.configBinds = JSON.parse(text);
                 } catch (e) {
                     console.warn("Settings search: couldn't read the shortcuts from the config reader:", e);
                 }
@@ -201,17 +201,10 @@ FloatingWindow {
             const act = ds?.name ? [ds.name, ...[].concat(ds.args ?? []).map(a => win.str(a))].join(" ") : "";
             add("Keybinds", String(b?.keys ?? "") + (act ? " → " + act : ""), "Your shortcut", b?.enabled);
         }
-        // the reader also returns the ones above (it reads the generated file too): list each shortcut once
-        const own = out.map(e => e.text);
-        for (const b of cfgBinds ?? []) {
-            const ds = b?.dispatcher;
-            const act = ds?.name ? [ds.name, ...[].concat(ds.args ?? []).map(a => win.str(a))].join(" ") : "";
-            const text = String(b?.keys ?? "") + (act ? " → " + act : "");
-            if (!own.includes(text))
-                add("Keybinds", text, "Existing shortcut" + (b?.source ? "  ·  " + b.source : ""), true);
-        }
-        for (const k of d.unbinds ?? [])
-            add("Keybinds", win.str(k), "Existing shortcut, switched off", true);
+        for (const c of cfgBinds?.shortcuts ?? [])
+            add("Keybinds", c.name, Array.from(d.shortcuts?.[c.name] ?? c.default).join(", ") || "No keys", true);
+        for (const b of (cfgBinds?.binds ?? []).filter(b => !b.named))
+            add("Keybinds", b.flags?.description || String(b.keys), b.keys + "  ·  " + b.source, true);
         for (const r of d.windowRules ?? []) {
             const fx = win.fields(r, ["match", "name", "enabled", "id"]);
             add("Window rules", (r?.name ? r.name + ": " : "") + win.fields(r?.match, []) + (fx ? " → " + fx : ""), "Window rule", r?.enabled);

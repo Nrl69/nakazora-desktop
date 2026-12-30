@@ -1,8 +1,7 @@
-// Actions, flags and list rows for the Keybinds page (../KeybindsPage.qml and its parts).
+// Actions and flags for the Keybinds page (../KeybindsPage.qml and its parts).
 // `toDsp` is HyprConf.dsp, `entries` the flattened action catalog of data/dispatchers.json.
 // Adapted from HyprMod (GPL-3.0).
 .pragma library
-.import "combo.js" as Combo
 
 // HL.BindOptions booleans (0.56.2 stubs)
 // "mouse" is not in the 0.56.2 stubs but Hyprland accepts it (configs use it for drag/resize binds)
@@ -222,6 +221,12 @@ function actionText(m, name, args, toDsp) {
     return name ? toDsp(name, Array.isArray(args) ? args : []) : "No action";
 }
 
+// an action as text, the same for two ways of writing it (left-out arguments are the default ones)
+function plainText(entries, d, toDsp) {
+    const m = d?.name ? matchDispatcher(entries, d.name, d.args) : null;
+    return m ? toDsp(m.entry.name, buildArgs(m.entry, m.vals)) : toDsp(d?.name ?? "", d?.args ?? []);
+}
+
 // ── flags ───────────────────────────────────────────
 function flagWords(f) {
     if (!isObj(f))
@@ -230,32 +235,6 @@ function flagWords(f) {
     if (isObj(f.device) && Array.isArray(f.device.list) && f.device.list.length)
         out.push((f.device.inclusive === false ? "Not on " : "Only on ") + f.device.list.join(", "));
     return out;
-}
-function liveFlagWords(l) {
-    const out = [];
-    if (l.repeat) out.push("Repeat");
-    if (l.locked) out.push("Locked");
-    if (l.release) out.push("Release");
-    if (l.non_consuming) out.push("Pass-through");
-    if (l.longPress) out.push("Long press");
-    if (l.mouse) out.push("Mouse");
-    if (l.catch_all) out.push("Catch-all");
-    if (l.submap_universal === "true" || l.submap_universal === true) out.push("All submaps");
-    return out;
-}
-// flags of a live bind, for the editor when the config could not be read
-function liveFlags(l) {
-    const f = {};
-    if (l.repeat) f.repeating = true;
-    if (l.locked) f.locked = true;
-    if (l.release) f.release = true;
-    if (l.non_consuming) f.non_consuming = true;
-    if (l.longPress) f.long_press = true;
-    if (l.submap_universal === "true" || l.submap_universal === true) f.submap_universal = true;
-    if (l.allow_input_capture) f.allow_input_capture = true;
-    // hyprctl's `mouse` is not copied: it is not an HL.BindOptions field in the 0.56.2 stubs
-    if (l.description) f.description = String(l.description);
-    return f;
 }
 function descOf(flags, top) {
     const f = isObj(flags) ? flags : {};
@@ -289,166 +268,17 @@ function cleanFlags(f) {
     return o;
 }
 
-// ── your shortcuts ──────────────────────────────────
-function buildOwnRows(binds, entries, toDsp) {
-    const out = [];
-    for (let i = 0; i < binds.length; i++) {
-        const b = binds[i];
-        const d = b.dispatcher ?? {};
-        const m = d.name ? matchDispatcher(entries, d.name, d.args) : null;
-        const action = actionText(m, d.name, d.args, toDsp);
-        const desc = descOf(b.flags, b.description);
-        const words = flagWords(b.flags);
-        const parts = [(m ? m.entry.groupLabel + " · " : "") + action];
-        if (desc)
-            parts.push(desc);
-        if (words.length)
-            parts.push(words.join(", "));
-        if (b.replaces)
-            parts.push("replaces " + Combo.fmtKeys(b.replaces));
-        const lua = d.name ? toDsp(d.name, Array.isArray(d.args) ? d.args : []) : "";
-        out.push({
-            i: i,
-            title: Combo.fmtKeys(b.keys),
-            sub: parts.join(" · "),
-            on: b.enabled !== false,
-            hay: [Combo.fmtKeys(b.keys), b.keys, action, d.name, lua, desc, m ? m.entry.groupLabel : ""].map(x => Combo.lc(x)).join("\n")
-        });
-    }
-    return out;
-}
-function replacedBy(binds, keys) {
-    return binds.some(x => x.replaces === keys);
-}
-function without(list, k) {
-    return list.filter(x => x !== k);
-}
-
-// ── existing shortcuts (hyprctl + config reader) ────
-function buildExisting(own, unbinds, liveRaw, rdr, entries, toDsp) {
-    const unb = unbinds.map(String);
-    const liveList = [];
-    for (const l of (Array.isArray(liveRaw) ? liveRaw : [])) {
-        const key = Combo.liveKey(l);
-        liveList.push({ l: l, key: key, combo: Combo.comboId(Number(l.modmask ?? 0), key, String(l.submap ?? "")) });
-    }
-    // your own binds are live too: drop one live entry per enabled own bind (the settings file loads last)
-    const dropped = new Set();
-    for (const b of own) {
-        if (b.enabled === false || !b.dispatcher?.name)
-            continue;
-        const c = Combo.comboOf(b.keys, "");
-        if (!c)
-            continue;
-        for (let j = liveList.length - 1; j >= 0; j--) {
-            if (!dropped.has(j) && liveList[j].combo === c) {
-                dropped.add(j);
-                break;
-            }
-        }
-    }
-    // config binds by combo, in config order
-    const byCombo = {};
-    for (const x of (rdr?.binds ?? [])) {
-        const c = Combo.comboOf(x?.keys, String(x?.submap ?? ""));
-        if (c)
-            (byCombo[c] = byCombo[c] ?? []).push(x);
-    }
-    const unbCombos = new Set(unb.map(k => Combo.comboOf(k, "")).filter(c => c !== ""));
-    const used = {};
-    const rows = [];
-    const liveCombos = new Set();
-    for (let j = 0; j < liveList.length; j++) {
-        if (dropped.has(j))
-            continue;
-        const x = liveList[j];
-        liveCombos.add(x.combo);
-        const n = used[x.combo] ?? 0;
-        used[x.combo] = n + 1;
-        const rd = (byCombo[x.combo] ?? [])[n] ?? null;
-        const submap = String(x.l.submap ?? "");
-        const off = submap === "" && unbCombos.has(x.combo);
-        rows.push(makeRow({
-            live: x.l, rd: rd, combo: x.combo, submap: submap,
-            keys: rd?.keys ? String(rd.keys) : Combo.joinKeys(Number(x.l.modmask ?? 0), x.key),
-            active: !off, stillActive: off, notFound: false
-        }, own, entries, toDsp));
-    }
-    // switched off here: gone from hyprctl after the reload, so they come from the config reader
-    const seen = new Set();
-    for (const k of unb) {
-        const c = Combo.comboOf(k, "");
-        if (c && (liveCombos.has(c) || seen.has(c)))
-            continue;        // still live (listed above as "still active"), or already listed
-        if (c)
-            seen.add(c);
-        const list = c ? (byCombo[c] ?? []) : [];
-        if (list.length) {
-            for (const rd of list)
-                rows.push(makeRow({ live: null, rd: rd, combo: c, submap: "", keys: k, active: false, stillActive: false, notFound: false }, own, entries, toDsp));
-        } else {
-            rows.push(makeRow({ live: null, rd: null, combo: c, submap: "", keys: k, active: false, stillActive: false, notFound: true }, own, entries, toDsp));
-        }
-    }
-    for (let i = 0; i < rows.length; i++)
-        rows[i].uid = i;
-    return rows;
-}
-function makeRow(o, ownBinds, entries, toDsp) {
-    const l = o.live;
-    const rd = o.rd;
-    let dsp = null;
-    let m = null;
-    let note = "";
-    if (rd && isObj(rd.dispatcher) && rd.dispatcher.name) {
-        dsp = { name: String(rd.dispatcher.name), args: Array.isArray(rd.dispatcher.args) ? rd.dispatcher.args : [] };
-        m = matchDispatcher(entries, dsp.name, dsp.args);
-    }
-    let action;
-    if (dsp) {
-        action = actionText(m, dsp.name, dsp.args, toDsp);
-    } else if (rd) {
-        action = "Lua function";
-        note = "The original runs a Lua function, which can't be copied here. Pick an action for your version.";
-    } else if (l) {
-        action = l.dispatcher === "__lua" ? "Lua bind" : String(l.dispatcher ?? "") + (l.arg ? " " + l.arg : "");
-        note = "The original action is unknown (the config couldn't be read). Pick an action for your version.";
-    } else {
-        action = "Not found in the config";
-        note = "The original isn't in the config any more. Pick an action for your version.";
-    }
-    const rf = rd && isObj(rd.flags) ? rd.flags : null;
-    const desc = l && l.description ? String(l.description) : descOf(rf, "");
-    const words = l ? liveFlagWords(l) : flagWords(rf);
-    const replaced = !o.active && ownBinds.some(b => b.replaces && Combo.comboOf(b.replaces, "") === o.combo && o.combo !== "");
-    const parts = [desc || action];
-    if (words.length)
-        parts.push(words.join(", "));
-    if (!desc && typeof rd?.source === "string" && rd.source)
-        parts.push(rd.source.split("/").pop());
-    if (o.stillActive)
-        parts.push("still active (see the note above)");
-    else if (replaced)
-        parts.push("replaced by your shortcut");
-    else if (!o.active)
-        parts.push("off");
-    const groupId = o.submap ? "submap" : (m ? m.entry.group : "unknown");
-    const groupLabel = o.submap ? "Submap: " + o.submap : (m ? m.entry.groupLabel : "Lua functions / unknown");
-    const lua = dsp ? toDsp(dsp.name, dsp.args) : "";
-    return {
-        keys: o.keys, combo: o.combo, submap: o.submap, active: o.active, stillActive: o.stillActive,
-        dsp: dsp, note: dsp && !m ? "" : note, action: action,
-        prefFlags: rf ? clone(rf) : (l ? liveFlags(l) : {}),
-        group: groupId,
-        title: Combo.fmtKeys(o.keys),
-        sub: parts.join(" · "),
-        hay: [Combo.fmtKeys(o.keys), o.keys, action, dsp?.name ?? (l?.dispatcher ?? ""), lua, desc, groupLabel, o.submap].map(x => Combo.lc(x)).join("\n")
-    };
-}
-
 // ── pick lists for argument fields ──────────────────
 function shq(a) {
     return /^[A-Za-z0-9_@%+=:,.\/-]+$/.test(a) ? a : "'" + a.replace(/'/g, "'\\''") + "'";
+}
+// shell command that starts a DesktopEntry the way the launcher does (services/Launcher.qml)
+function appCommand(app) {
+    // uwsm only takes simple desktop file names
+    if (/^\w[\w.-]*$/.test(app.id))
+        return "uwsm app -- " + app.id + ".desktop";
+    const cd = app.workingDirectory ? "cd " + shq(app.workingDirectory) + " && " : "";
+    return cd + "uwsm app " + (app.runInTerminal ? "-T " : "") + "-- " + Array.from(app.command).map(shq).join(" ");
 }
 function regexEsc(s) {
     return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

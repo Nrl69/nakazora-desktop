@@ -1,5 +1,7 @@
 -- Lists every shortcut a Hyprland Lua config defines, WITHOUT applying anything: the config runs
 -- against a recording stand-in for `hl`, with shell commands and file writes disabled.
+-- Prints { binds, unbinds, errors, shortcuts } as JSON. `shortcuts` are the ones with a name that Settings can give
+-- other keys (hypr/utils/shortcuts.lua); their binds have `named` set.
 -- usage: lua5.4 hypr-binds.lua <entry hyprland.lua> [file to skip, e.g. the generated settings file]
 local entry, skip = arg[1], arg[2]
 local dir = entry:match("^(.*)/[^/]*$") or "."
@@ -35,14 +37,17 @@ end
 
 local function src()
   local info = debug.getinfo(3, "Sl")
-  return info and ((info.short_src or "?"):gsub("^.*/", "") .. ":" .. (info.currentline or 0)) or "?"
+  return info and ((info.short_src or "?"):gsub("^.*/", "") .. ":" .. (info.currentline or 0)) or "?",
+         info and info.source:match("^@(.*)")
 end
 
 hl = setmetatable({
   dsp = dsp(nil),
   version = function() return "0.56.2" end,
   bind = function(keys, d, opts)
-    local rec = { keys = tostring(keys), handler = "function", flags = {}, submap = submap, source = src() }
+    local source, file = src()
+    local rec = { keys = tostring(keys), handler = "function", flags = {}, submap = submap, source = source, file = file }
+    rec.named = rec.source:match("^shortcuts%.lua:") ~= nil or nil
     if type(d) == "table" and d.__dsp then
       rec.handler = "dispatcher"
       rec.dispatcher = { name = d.name, args = d.args }
@@ -55,7 +60,7 @@ hl = setmetatable({
     table.insert(out.binds, rec)
     return setmetatable({}, { __index = function() return function() return true end end })
   end,
-  unbind = function(keys) table.insert(out.unbinds, { keys = tostring(keys), source = src() }) end,
+  unbind = function(keys) table.insert(out.unbinds, { keys = tostring(keys), source = (src()) }) end,
   define_submap = function(name, a, b)
     local prev = submap
     submap = tostring(name)
@@ -109,6 +114,8 @@ end
 
 local ok, err = pcall(dofile, entry)
 if not ok then table.insert(out.errors, tostring(err)) end
+local shortcuts = loaded["utils.shortcuts"]
+out.shortcuts = type(shortcuts) == "table" and shortcuts.list or {}
 
 -- JSON (same encoder as hypr-import.lua)
 local function enc(v)

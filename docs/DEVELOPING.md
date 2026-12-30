@@ -72,7 +72,7 @@ Some common jobs:
 
 | I want to... | Go to |
 |---|---|
-| change a shortcut | `hypr/hyprland/keybinds.lua` |
+| add a shortcut or change its default keys | `hypr/hyprland/keybinds.lua`; its name is what Settings lists and saves other keys under, so keep names as they are |
 | change the look of windows | `hypr/hyprland/decoration.lua` and `animations.lua` |
 | add a setting | a property in `Config.qml`, then a row on a page in `modules/settings/pages/` |
 | add a panel to the island | a file in `modules/island/`, then its name in `Island.qml` and `services/Panels.qml` |

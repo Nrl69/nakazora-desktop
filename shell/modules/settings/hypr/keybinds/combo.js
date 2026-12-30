@@ -132,18 +132,79 @@ function fmtKey(k) {
         return "Any key (catchall)";
     return k.length === 1 ? k.toUpperCase() : k;
 }
-function fmtKeys(s) {
+
+// ── showing ─────────────────────────────────────────
+var modLabels = ({ SUPER: "Super", CTRL: "Ctrl", ALT: "Alt", SHIFT: "Shift", CAPS: "Caps Lock", MOD5: "AltGr" });
+var keyLabels = ({
+    left: "←", right: "→", up: "↑", down: "↓", "return": "Enter", kp_enter: "Keypad Enter", space: "Space", tab: "Tab",
+    backspace: "Backspace", "delete": "Delete", insert: "Insert", escape: "Esc", page_up: "Page Up", page_down: "Page Down",
+    home: "Home", end: "End", print: "Print", caps_lock: "Caps Lock", grave: "Backtick", minus: "−", equal: "=", comma: "Comma",
+    period: "Period", slash: "/", backslash: "\\", semicolon: "Semicolon", apostrophe: "Apostrophe", bracketleft: "[", bracketright: "]", less: "<",
+    super_l: "Super", super_r: "Right Super", control_l: "Ctrl", control_r: "Right Ctrl", alt_l: "Alt", alt_r: "Right Alt",
+    shift_l: "Shift", shift_r: "Right Shift"
+});
+function isLone(key) {
+    return /^(super|control|alt|shift)_[lr]$/i.test(key);
+}
+function keyLabel(key) {
+    const k = lc(key);
+    if (keyLabels[k])
+        return keyLabels[k];
+    const special = specialKeys.find(s => lc(s.value) === k);
+    if (special)
+        return special.label.replace(/ \(.*/, "");
+    if (k.startsWith("code:"))
+        return "Key " + k.slice(5);
+    return fmtKey(String(key).replace(/^XF86/, ""));
+}
+// "SUPER + SHIFT + Q" as key caps: ["Super", "Shift", "Q"]
+function caps(s) {
     const p = parseKeys(s);
     if (!p.ok)
-        return String(s ?? "").trim() || "(no keys)";
-    return modNames(p.mask).concat([fmtKey(p.key)]).join(" + ");
+        return [String(s ?? "")];
+    // a modifier on its own is pressed and let go
+    if (isLone(p.key))
+        return ["Tap " + keyLabel(p.key)];
+    return modNames(p.mask).map(m => modLabels[m] ?? m).concat([keyLabel(p.key)]);
 }
-function liveKey(l) {
-    if (l.key)
-        return String(l.key);
-    if (l.catch_all)
-        return "catchall";
-    return l.keycode ? "code:" + l.keycode : "";
+function capText(s) {
+    return caps(s).join(" + ");
+}
+
+// ── what a combination would break ──────────────────
+// keys that type, move the text cursor, click or scroll when they are pressed without Super, Ctrl or Alt
+function isPlain(key) {
+    const k = lc(key);
+    return k.length === 1 || /^(kp_|code:)/.test(k) || ["mouse:272", "mouse:273", "mouse_up", "mouse_down", "mouse_left", "mouse_right",
+        "left", "right", "up", "down", "return", "space", "tab", "backspace", "delete", "home", "end", "page_up", "page_down", "escape",
+        "grave", "minus", "equal", "comma", "period", "slash", "backslash", "semicolon", "apostrophe", "bracketleft", "bracketright", "less"].includes(k);
+}
+// why a combination can't be used, or ""
+function refusal(s) {
+    const p = parseKeys(s);
+    if (!p.ok)
+        return "That isn't a complete shortcut.";
+    if (isLone(p.key))
+        return /^super/i.test(p.key) ? "" : "Press another key together with " + keyLabel(p.key) + ".";
+    if ((p.mask & ~(modBits.SHIFT | modBits.CAPS)) === 0 && isPlain(p.key))
+        return "Hold Super, Ctrl or Alt with it. Without one, " + capText(s) + " wouldn't work anywhere else any more.";
+    return "";
+}
+var appUses = ({ a: "Select all", c: "Copy", f: "Find", n: "New", o: "Open", p: "Print", q: "Quit", r: "Reload", s: "Save", t: "New tab",
+                 v: "Paste", w: "Close tab", x: "Cut", y: "Redo", z: "Undo" });
+// what most apps do with a combination, or ""
+function appUse(s) {
+    const p = parseKeys(s);
+    const use = p.mask === modBits.CTRL ? appUses[lc(p.key)] : "";
+    return use ? "“" + use + "” in most apps" : "";
+}
+// apps have their own shortcuts with Ctrl, which stop working when the desktop takes the keys; "" when that is no concern
+function appWarning(s) {
+    const p = parseKeys(s);
+    if (!p.ok || (p.mask & ~modBits.SHIFT) !== modBits.CTRL || !isPlain(p.key))
+        return "";
+    const use = appUse(s);
+    return capText(s) + (use ? " is " + use : " may do something in apps") + ". They won't get it any more.";
 }
 
 // ── recording ───────────────────────────────────────

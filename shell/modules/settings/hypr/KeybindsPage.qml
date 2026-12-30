@@ -10,30 +10,32 @@ import qs.services
 import "keybinds"
 import "keybinds/combo.js" as Combo
 import "keybinds/binds.js" as Binds
+import "keybinds/rows.js" as Rows
 
-// Keybinds.
-// Adapted from HyprMod (GPL-3.0).
-// - "Your shortcuts" = HyprConf.d.binds: { keys: "SUPER + Q", dispatcher: { name, args }, flags: {...}, enabled?, replaces? }.
-//   HyprConf.generate() writes each enabled one as hl.bind(keys, hl.dsp.<name>(args...), flags).
-// - "Existing shortcuts" = what Hyprland has live (hyprctl -j binds) minus your own, enriched with the real action
-//   by scripts/hypr-binds.lua (it reads hyprland.lua with a mocked hl table; in Lua mode hyprctl only says "__lua").
-//   Switching one off adds its keys to HyprConf.d.unbinds (written as pcall(hl.unbind, keys) before every hl.bind);
-//   Edit turns it off and adds your own version (`replaces` remembers which one, so deleting yours brings it back).
-// Names (dispatchers, bind flags) come from /usr/share/hypr/stubs/hl.meta.lua (Hyprland 0.56.2) through
-// data/dispatchers.json. Every change goes through HyprConf.update(): saved, regenerated and reloaded at once.
-// Parts are in keybinds/.
+// Keybinds: one list of all shortcuts. A click on the keys of one waits for the new ones.
+// - The shortcuts of hypr/hyprland/keybinds.lua have a name. The keys picked for them are HyprConf.d.shortcuts,
+//   { name: ["SUPER + Q"] }, which hypr/utils/shortcuts.lua uses when it makes the shortcut.
+// - The ones made here are HyprConf.d.binds: { keys, dispatcher: { name, args }, flags: {...}, enabled? }.
+// - The ones from user.lua are only shown. scripts/hypr-binds.lua lists all of them.
+// Every change goes through HyprConf.update(): saved, written and reloaded at once.
+// Actions and flags of the full editor come from data/dispatchers.json (Hyprland 0.56.2).
+// Parts are in keybinds/, the logic of the list is in keybinds/rows.js.
+// The full editor and its parts are adapted from HyprMod (GPL-3.0).
 ColumnLayout {
     id: page
     spacing: 12
 
     // ── state ───────────────────────────────────────────
     property string query: ""
+    property string wanted: ""                  // "what do these keys do?": only the shortcuts with this combination
+    property var openSets: ({})                 // sets that show each of their shortcuts
+    property var recording: null                // { id: row id, slot: number of the combination, -1 = one more }
+    property var question: null                 // { id: row id, text, choices: [{ text, run }] }, see keybinds/Question.qml
+    property var fresh: null                    // a new shortcut that only needs its keys: { name, dispatcher, flags }
 
     // editor
     property var draft: ({ keys: "", entryId: "", vals: {}, custom: null, flags: {}, turnOff: false })
     property int editIndex: -1                  // index in HyprConf.d.binds, -1 = new
-    property string overrideOf: ""              // keys of the existing shortcut this one replaces
-    property string editorNote: ""
     property string pickGroup: "apps"
     property bool argsMore: false
     property bool flagsMore: false
@@ -68,26 +70,117 @@ ColumnLayout {
     readonly property var groupOptions: (queries.catalog.groups ?? []).map(g => ({ value: g.id, label: g.label }))
     readonly property var actionOptions: entries.filter(e => e.group === pickGroup).map(e => ({ value: e.id, label: e.label }))
 
-    function hit(hay) {
-        const q = query.trim().toLowerCase();
-        return q === "" || hay.includes(q);
-    }
-
-    // ── your shortcuts ──────────────────────────────────
+    // ── the list ────────────────────────────────────────
     readonly property var ownBinds: HyprConf.d.binds ?? []
-    function ownMatch(b) {
-        const d = b?.dispatcher ?? {};
-        return d.name ? Binds.matchDispatcher(entries, d.name, d.args) : null;
+    readonly property var rows: Rows.build(queries.reader, HyprConf.d, entries, toDsp)
+    readonly property var freshRow: fresh ? {
+        id: "fresh", kind: "own", fresh: true, name: fresh.name, group: "New", combos: [], sub: "", was: null
+    } : null
+    readonly property var cards: (freshRow ? [{ title: "New", rows: [freshRow] }] : []).concat(Rows.cards(rows, openSets, matches))
+    readonly property bool anyChanged: rows.some(r => r.was)
+    function matches(row) {
+        if (wanted !== "")
+            return row.combos.some(k => Combo.comboOf(k, "") === Combo.comboOf(page.wanted, ""));
+        return Rows.matches(row, query.trim().toLowerCase().split(/[\s+]+/).filter(w => w !== ""));
     }
-    function ownAction(b) {
-        const m = ownMatch(b);
-        return Binds.actionText(m, b?.dispatcher?.name, b?.dispatcher?.args, toDsp);
+    function toggleSet(name) {
+        openSets = Object.assign({}, openSets, { [name]: !openSets[name] });
     }
-    readonly property var ownRows: Binds.buildOwnRows(ownBinds, entries, toDsp)
-    readonly property var ownShown: ownRows.filter(r => page.hit(r.hay))
 
+    // a row as it is now; what a delegate hands over is a converted copy
+    function rowOf(row) {
+        return rows.find(r => r.id === row.id) ?? row;
+    }
+
+    // ── recording ───────────────────────────────────────
+    function record(row, slot, shortcut) {
+        const id = row.id;
+        question = null;
+        // the row that is waiting has to stop first: when it goes away it cancels, and would take the new one along
+        recording = null;
+        fresh = shortcut ?? null;
+        recording = { id: id, slot: slot };
+    }
+    function stopRecording() {
+        recording = null;
+        fresh = null;
+        question = null;
+    }
+    function recordNew(shortcut) {
+        query = "";
+        wanted = "";
+        record({ id: "fresh" }, -1, shortcut);
+    }
+    function recorded(row, slot, combo) {
+        const set = row.kind === "set";
+        const mask = Combo.parseKeys(combo).mask;
+        const no = set && mask === 0 ? "Hold Super, Ctrl or Alt with it." : Combo.refusal(combo);
+        if (no) {
+            // still waiting for keys: recording is a new object, so the row listens again
+            recording = { id: row.id, slot: slot };
+            question = { id: row.id, text: no, choices: [] };
+            return;
+        }
+        recording = null;
+        const change = row.fresh ? Rows.change([combo], [], {}, {}, { keys: combo, dispatcher: page.fresh.dispatcher, flags: page.fresh.flags })
+                     : set ? Rows.replaceSet(rows.filter(r => r.set === row.name), mask)
+                     : Rows.replace(rowOf(row), slot, combo);
+        const warning = page.fresh?.block || row.blocked || set ? "" : Combo.appWarning(combo);
+        if (warning)
+            question = { id: row.id, text: warning, choices: [{ text: "Use it anyway", run: () => page.propose(row.id, change) }] };
+        else
+            propose(row.id, change);
+    }
+    // makes the change, or asks first when something else has these keys
+    function propose(id, change) {
+        const taken = Rows.conflicts(change, rows);
+        if (!taken.length) {
+            finish(change, [], "");
+            return;
+        }
+        const names = taken.map(c => c.row.name).filter((n, i, all) => all.indexOf(n) === i);
+        const more = names.length > 1 ? " and " + (names.length - 1) + " more" : "";
+        const text = Combo.capText(taken[0].combo) + " is already used for “" + names[0] + "”" + more + ".";
+        const free = taken.filter(c => c.row.kind !== "other");
+        const choices = [];
+        if (Rows.canSwap(change, taken, rows))
+            choices.push({ text: "Swap them", run: () => page.finish(change, taken, change.lose[0]) });
+        choices.push({ text: free.length < taken.length ? "Use it for both" : id === "all" ? "Take them back" : "Use it here only", run: () => page.finish(change, free, "") });
+        question = { id: id, text: text, choices: choices };
+    }
+    function finish(change, taken, give) {
+        page.change(n => Rows.apply(n, change, taken, give, page.queries.reader?.shortcuts ?? []));
+        question = null;
+        fresh = null;
+    }
+    function removeKeys(row, slot) {
+        recording = null;
+        finish(Rows.replace(rowOf(row), slot, ""), [], "");
+    }
+    function toDefault(row) {
+        propose(row.id, Rows.toDefault(row.kind === "set" ? rows.filter(r => r.set === row.name) : [rowOf(row)]));
+    }
+    function turnOn(row) {
+        const combo = rowOf(row).combos[0];
+        propose(row.id, Rows.change([combo], [], {}, { [row.own]: combo }));
+    }
+    // a question belongs to the row it is about: gone when the row is
+    onQueryChanged: question = null
+
+    // writing before hypr.json has loaded would save an empty set of settings
+    function change(fn) {
+        if (HyprConf.loaded)
+            HyprConf.update(fn);
+    }
+    function removeOwn(i) {
+        question = null;
+        page.change(n => n.binds.splice(i, 1));
+    }
+    function openFile(path) {
+        Quickshell.execDetached(["xdg-open", path]);
+    }
     function openNew() {
-        openDraft("", null, {}, -1, "", "");
+        openDraft("", null, {}, -1);
     }
     function openEdit(i) {
         const b = ownBinds[i];
@@ -96,87 +189,19 @@ ColumnLayout {
         const f = Binds.isObj(b.flags) ? Binds.clone(b.flags) : {};
         if (b.description && f.description === undefined)
             f.description = String(b.description);
-        openDraft(String(b.keys ?? ""), b.dispatcher, f, i, "", "");
-    }
-    // writing before hypr.json has loaded would save an empty set of settings
-    function change(fn) {
-        if (HyprConf.loaded)
-            HyprConf.update(fn);
-    }
-    function removeOwn(i) {
-        page.change(n => {
-            const o = n.binds.splice(i, 1)[0];
-            // deleting your version of an existing shortcut brings the original back
-            const rep = o ? String(o.replaces ?? "") : "";
-            if (rep !== "" && !Binds.replacedBy(n.binds, rep))
-                n.unbinds = Binds.without(n.unbinds, rep);
-        });
-    }
-    function setOwnEnabled(i, on) {
-        page.change(n => {
-            if (!n.binds[i])
-                return;
-            if (on)
-                delete n.binds[i].enabled;
-            else
-                n.binds[i].enabled = false;
-        });
+        openDraft(String(b.keys ?? ""), b.dispatcher, f, i);
     }
 
-    // ── existing shortcuts (hyprctl + reader) ───────────
-    readonly property var existingRows: Binds.buildExisting(ownBinds, HyprConf.d.unbinds ?? [], queries.live, queries.reader, entries, toDsp)
-    readonly property var existingCards: {
-        const shown = existingRows.filter(r => page.hit(r.hay));
-        const lite = r => ({ uid: r.uid, title: r.title, sub: r.sub, on: r.active, editable: r.submap === "", toggle: r.submap === "" });
-        const cards = [];
-        for (const g of (queries.catalog.groups ?? [])) {
-            const rows = shown.filter(r => r.submap === "" && r.group === g.id);
-            if (rows.length)
-                cards.push({ title: g.label + " · " + rows.length, rows: rows.map(lite) });
-        }
-        const other = shown.filter(r => r.submap === "" && r.group === "unknown");
-        if (other.length)
-            cards.push({ title: "Lua functions / unknown · " + other.length, rows: other.map(lite) });
-        const submaps = [];
-        for (const r of shown)
-            if (r.submap !== "" && !submaps.includes(r.submap))
-                submaps.push(r.submap);
-        for (const s of submaps) {
-            const rows = shown.filter(r => r.submap === s);
-            cards.push({ title: "Submap: " + s + " · " + rows.length, rows: rows.map(lite) });
-        }
-        return cards;
-    }
-    readonly property bool anyStillActive: existingRows.some(r => r.stillActive)
-
-    function toggleExisting(uid) {
-        const r = existingRows[uid];
-        if (!r || r.submap !== "")
+    // settings of an older version: see Rows.adopt
+    function adoptOld() {
+        if (!HyprConf.loaded || !queries.reader)
             return;
-        if (r.active) {
-            page.change(n => {
-                if (!n.unbinds.includes(r.keys))
-                    n.unbinds.push(r.keys);
-            });
-        } else {
-            // switch it back on: drop every unbind for that combination
-            page.change(n => {
-                n.unbinds = n.unbinds.filter(k => k !== r.keys && (r.combo === "" || Combo.comboOf(k, "") !== r.combo));
-            });
-        }
+        const n = HyprConf.copy();
+        if (Rows.adopt(n, queries.reader, d => Binds.plainText(entries, d, toDsp)))
+            page.change(d => Object.assign(d, { shortcuts: n.shortcuts, binds: n.binds, unbinds: n.unbinds }));
     }
-    function editExisting(uid) {
-        const r = existingRows[uid];
-        if (!r || r.submap !== "")
-            return;
-        // already replaced by one of yours: edit that one
-        const mine = ownBinds.findIndex(b => b.replaces && r.combo !== "" && Combo.comboOf(b.replaces, "") === r.combo);
-        if (mine >= 0) {
-            openEdit(mine);
-            return;
-        }
-        openDraft(r.keys, r.dsp, r.prefFlags, -1, r.keys, r.note);
-    }
+    readonly property bool canAdopt: HyprConf.loaded && !!queries.reader && entries.length > 0
+    onCanAdoptChanged: if (canAdopt) adoptOld()
 
     // ── editor ──────────────────────────────────────────
     readonly property string draftEntryId: draft.entryId ?? ""
@@ -201,13 +226,10 @@ ColumnLayout {
     readonly property bool canSave: HyprConf.loaded && keysOk && (!!draftEntry || !!draft.custom) && argsOk
     readonly property bool mouseHint: !!draftEntry?.mouse && keysOk && !/^mouse:/i.test(draftParsed.key)
 
-    readonly property string draftCombo: keysOk ? Combo.comboId(draftParsed.mask, draftParsed.key, "") : ""
-    readonly property var ownConflicts: draftCombo === "" ? [] : ownBinds.filter((b, i) => i !== page.editIndex && b.enabled !== false && Combo.comboOf(b.keys, "") === page.draftCombo)
-    readonly property var exConflicts: draftCombo === "" ? [] : existingRows.filter(r => r.active && r.submap === "" && r.combo === page.draftCombo
-                                                                                     && !(page.overrideOf && Combo.comboOf(page.overrideOf, "") === r.combo))
-    readonly property var conflictLines: ownConflicts.map(b => Combo.fmtKeys(b.keys) + " → " + ownAction(b) + " (your shortcut)")
-                                         .concat(exConflicts.map(r => r.title + " → " + r.action + " (the config)"))
-    readonly property var turnOffKeys: draft.turnOff ? exConflicts.map(r => r.keys) : []
+    readonly property var draftChange: Rows.change(keysOk ? [Combo.normKeys(draft.keys)] : [], [], {}, editIndex >= 0 ? { [editIndex]: "" } : {})
+    readonly property var draftTaken: Rows.conflicts(draftChange, rows)
+    readonly property var conflictLines: draftTaken.map(c => Combo.capText(c.combo) + " → " + c.row.name)
+    readonly property var draftFree: draftTaken.filter(c => c.row.kind !== "other")
 
     readonly property var devList: {
         const d = draft.flags?.device;
@@ -223,16 +245,12 @@ ColumnLayout {
             return "-- choose an action";
         const args = draftEntry ? Binds.buildArgs(draftEntry, draft.vals) : (draft.custom.args ?? []);
         const f = Binds.cleanFlags(draft.flags);
-        const lines = [];
-        const off = (overrideOf ? [overrideOf] : []).concat(turnOffKeys);
-        for (const k of off)
-            lines.push("pcall(hl.unbind, " + HyprConf.lua(k) + ")");
         const keys = keysOk ? Combo.normKeys(draft.keys) : String(draft.keys ?? "");
-        lines.push("hl.bind(" + HyprConf.lua(keys) + ", " + HyprConf.dsp(name, args) + (Object.keys(f).length ? ", " + HyprConf.lua(f) : "") + ")");
-        return lines.join("\n");
+        return "hl.bind(" + HyprConf.lua(keys) + ", " + HyprConf.dsp(name, args) + (Object.keys(f).length ? ", " + HyprConf.lua(f) : "") + ")";
     }
 
-    function openDraft(keys, dsp, flags, idx, orig, note) {
+    function openDraft(keys, dsp, flags, idx) {
+        stopRecording();
         editor.recorder.stopRec();
         const m = dsp?.name ? Binds.matchDispatcher(entries, dsp.name, dsp.args) : null;
         draft = {
@@ -248,8 +266,6 @@ ColumnLayout {
         else if (!(queries.catalog.groups ?? []).some(g => g.id === pickGroup))
             pickGroup = queries.catalog.groups?.[0]?.id ?? "";
         editIndex = idx;
-        overrideOf = orig ?? "";
-        editorNote = note ?? "";
         // open "More options" when something in there is already set
         argsMore = !!m && (m.entry.args ?? []).some(a => a.advanced && a.const === undefined && !Binds.isEmptyVal(a, m.vals[a.name])
                                                          && !(a.default !== undefined && Binds.typed(a, m.vals[a.name]) === a.default));
@@ -381,38 +397,17 @@ ColumnLayout {
         const dispatcher = draftEntry ? { name: draftEntry.name, args: Binds.buildArgs(draftEntry, draft.vals) }
                                       : { name: draft.custom.name, args: Binds.clone(draft.custom.args ?? []) };
         const flags = Binds.cleanFlags(draft.flags);
-        const also = turnOffKeys.slice();
         const i = editIndex;
-        const orig = overrideOf;
+        const taken = draft.turnOff ? draftFree : [];
         page.change(n => {
-            if (!Array.isArray(n.binds))
-                n.binds = [];
-            if (!Array.isArray(n.unbinds))
-                n.unbinds = [];
-            const addUnbind = k => {
-                if (k && !n.unbinds.includes(k))
-                    n.unbinds.push(k);
-            };
             if (i >= 0 && i < n.binds.length) {
-                // edit in place: keeps enabled, replaces and anything else stored on it
-                const o = n.binds[i];
-                o.keys = keys;
-                o.dispatcher = dispatcher;
-                o.flags = flags;
-                delete o.description;          // kept in flags.description
-                if (also.length && !o.replaces)
-                    o.replaces = also[0];
+                // edit in place: keeps enabled and anything else stored on it
+                Object.assign(n.binds[i], { keys: keys, dispatcher: dispatcher, flags: flags });
+                delete n.binds[i].description;          // kept in flags.description
             } else {
-                const b = { keys: keys, dispatcher: dispatcher, flags: flags };
-                if (orig)
-                    b.replaces = orig;
-                else if (also.length)
-                    b.replaces = also[0];
-                n.binds.push(b);
+                n.binds.push({ keys: keys, dispatcher: dispatcher, flags: flags });
             }
-            addUnbind(orig);
-            for (const k of also)
-                addUnbind(k);
+            Rows.apply(n, Rows.change([], []), taken, "", page.queries.reader?.shortcuts ?? []);
         });
     }
 
@@ -434,8 +429,11 @@ ColumnLayout {
     // stops Hyprland's own shortcuts from firing while a combination is being recorded
     ShortcutInhibitor {
         window: page.QsWindow.window
-        enabled: editor.recorder.recording
-        onCancelled: editor.recorder.stopRec()
+        enabled: editor.recorder.recording || finder.recording || page.recording !== null
+        onCancelled: {
+            editor.recorder.stopRec();
+            page.stopRecording();
+        }
     }
 
     // ── header ──────────────────────────────────────────
@@ -445,59 +443,78 @@ ColumnLayout {
         LiveField {
             Layout.fillWidth: true
             glyph: "search"
-            placeholder: "Search shortcuts…"
+            placeholder: "Search by name or keys, like “super w”"
             text: page.query
             onEdited: t => page.query = t
         }
-        IconButton {
-            icon: "refresh"
-            size: 34
-            iconSize: 18
-            onClicked: page.queries.refreshAll()
+        // finds out what a combination does by pressing it
+        SButton {
+            id: find
+            Layout.preferredHeight: 34
+            icon: page.wanted !== "" ? "close" : "keyboard"
+            primary: finder.recording || page.wanted !== ""
+            text: finder.recording ? (finder.preview ? finder.preview + " + …" : "Press the keys…")
+                : page.wanted !== "" ? Combo.capText(page.wanted) : "What do these keys do?"
+            onClicked: {
+                if (page.wanted !== "") {
+                    page.wanted = "";
+                } else {
+                    page.stopRecording();
+                    page.query = "";
+                    finder.start();
+                }
+            }
+            KeyCatcher {
+                id: finder
+                anchors.fill: parent
+                visible: recording
+                useUsTable: page.useUsTable
+                onRecorded: combo => page.wanted = combo
+            }
         }
+    }
+    Flow {
+        Layout.fillWidth: true
+        spacing: 8
         SButton {
             primary: true
             icon: "add"
-            text: "Add shortcut"
+            text: "Open an app"
+            onClicked: {
+                page.stopRecording();
+                apps.open();
+            }
+        }
+        SButton {
+            text: "Block keys"
+            onClicked: page.recordNew({ name: "Apps won't get these keys", block: true, dispatcher: { name: "no_op", args: [] }, flags: {} })
+        }
+        SButton {
+            text: "Other action"
             onClicked: page.openNew()
         }
+        SButton {
+            visible: page.anyChanged
+            icon: "undo"
+            text: "All to default"
+            onClicked: page.question = {
+                id: "all", text: "Give every shortcut its default keys? The ones you added stay.",
+                choices: [{ text: "Yes, all of them", run: () => page.propose("all", Rows.toDefault(page.rows.filter(r => r.was))) }]
+            }
+        }
+    }
+    Question {
+        page: page
+        question: page.question?.id === "all" ? page.question : null
     }
 
     Note {
         visible: !HyprConf.loaded
         text: "Your Hyprland settings haven't loaded yet, so changes are switched off for now."
     }
-
-    // ── your shortcuts ──────────────────────────────────
-    SGroup {
-        title: "Your shortcuts" + (page.ownBinds.length ? " · " + page.ownBinds.length : "")
-        Repeater {
-            model: page.ownShown
-            OwnRow {
-                id: own
-                onEditRequested: page.openEdit(own.modelData.i)
-                onDeleteRequested: page.removeOwn(own.modelData.i)
-                onToggleRequested: page.setOwnEnabled(own.modelData.i, !own.modelData.on)
-            }
-        }
-        Hint {
-            visible: page.ownShown.length === 0
-            text: page.ownBinds.length === 0 ? "No shortcuts of your own yet. Add one, or edit an existing shortcut below to make your own version."
-                                             : "None of your shortcuts match “" + page.query.trim() + "”."
-        }
-    }
-
-    // ── existing shortcuts ──────────────────────────────
-    Txt {
-        Layout.fillWidth: true
-        Layout.leftMargin: 6
-        Layout.rightMargin: 6
-        Layout.topMargin: 6
-        text: "These come with Nakazora or from your user.lua. Switch one off to disable it, or edit it to replace it with your own version."
-        font.pixelSize: 12
-        color: Theme.subtext
-        wrapMode: Text.WordWrap
-        elide: Text.ElideNone
+    Note {
+        visible: page.grabOff
+        text: "“Disable keybind grabbing” is on, so shortcuts also do their thing while you press them here. Use “Other action” to type keys instead."
     }
     Note {
         visible: page.queries.readerProblem !== ""
@@ -508,33 +525,35 @@ ColumnLayout {
         text: page.queries.readerPartial
     }
     Note {
-        visible: page.queries.liveError !== ""
-        text: page.queries.liveError
-    }
-    Note {
-        visible: page.anyStillActive
-        text: "Still active: it is set in user.lua, which is loaded after these settings. Remove it there."
-    }
-    Note {
-        visible: page.query.trim() !== "" && page.ownShown.length === 0 && page.existingCards.length === 0
-        text: "No shortcuts match “" + page.query.trim() + "”."
+        visible: page.cards.length === 0 && !!page.queries.reader
+        text: page.wanted !== "" ? Combo.capText(page.wanted) + " is free. The desktop doesn't use it, but an app might."
+                                 : "No shortcut matches “" + page.query.trim() + "”."
         color: Theme.subtext
     }
+
     Repeater {
-        model: page.existingCards
+        model: page.cards
         SGroup {
             id: card
             required property var modelData
+            readonly property var host: page
             title: card.modelData.title
             Repeater {
                 model: card.modelData.rows
-                ExistingRow {
-                    id: existing
-                    onEditRequested: page.editExisting(existing.modelData.uid)
-                    onToggleRequested: page.toggleExisting(existing.modelData.uid)
+                ShortcutRow {
+                    page: card.host
                 }
             }
         }
+    }
+
+    AppPicker {
+        id: apps
+        onPicked: app => page.recordNew({
+            name: "Open " + app.name,
+            dispatcher: { name: "exec_cmd", args: [Binds.appCommand(app)] },
+            flags: { description: "Open " + app.name }
+        })
     }
 
     // ── editor dialog ───────────────────────────────────
