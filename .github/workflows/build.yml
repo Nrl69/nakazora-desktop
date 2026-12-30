@@ -14,7 +14,10 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    container: archlinux:latest
+    container:
+      image: archlinux:latest
+      # Monitor's tests put a process back to normal priority, which containers don't allow by default
+      options: --cap-add=SYS_NICE
     steps:
       - name: Packages
         run: |
