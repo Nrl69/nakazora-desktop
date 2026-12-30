@@ -8,6 +8,8 @@
 // smaller texture sheets: Qt sizes them to the window, 32 MiB of video memory for a full-screen one
 //@ pragma Env QSG_ATLAS_WIDTH=1024
 //@ pragma Env QSG_ATLAS_HEIGHT=1024
+// flat windows need no depth buffer: 4 to 18 MB less video memory for each large one
+//@ pragma Env QSG_NO_DEPTH_BUFFER=1
 
 // The start of the shell: which windows exist, and when. Each folder in modules/ is one of them.
 import QtQuick
