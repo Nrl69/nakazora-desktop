@@ -211,8 +211,8 @@ PanelWindow {
     color: "transparent"
     // from the setting, not `mode`: full screen must not change the reserved space (that would re-lay out
     // the windows behind the full-screen one and make them jump when it ends)
-    exclusionMode: front ? ExclusionMode.Ignore : ExclusionMode.Normal
-    exclusiveZone: front ? 0 : Config.s.barMode === "off" ? 0 : Config.s.barHeight + (Config.s.barMode === "notch" ? 0 : Config.s.gap)
+    // -1 also ignores the space the bar reserves. ExclusionMode.Ignore can't do that here: setting a zone resets it.
+    exclusiveZone: front ? -1 : Config.s.barMode === "off" ? 0 : Config.s.barHeight + (Config.s.barMode === "notch" ? 0 : Config.s.gap)
     WlrLayershell.namespace: "island"
     WlrLayershell.layer: front || !Config.s.hideOnFullscreen ? WlrLayer.Overlay : WlrLayer.Top
     // The window in front exists only while it shows something: a mapped Overlay surface makes Hyprland block its
