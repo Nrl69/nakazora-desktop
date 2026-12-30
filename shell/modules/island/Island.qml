@@ -243,7 +243,14 @@ PanelWindow {
     Timer {
         id: focusTimer
         interval: 250
-        onTriggered: win.grabbing = false
+        // The request for the keyboard only travels with the next picture. Taking it back before that, on a slow
+        // computer, would leave the keys, and Escape, with the window behind; so wait for them, up to two seconds.
+        onTriggered: {
+            if (win.grabbing && !island.Window.active && Date.now() - win.openedAt < 2000)
+                restart();
+            else
+                win.grabbing = false;
+        }
     }
     // publish the island's on-screen rectangle so the catcher can leave it clickable
     readonly property rect screenRect: Qt.rect((screen.width - width) / 2 + island.x, island.y, island.width, island.height)
