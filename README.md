@@ -4,14 +4,12 @@
 
 <p align="center">
   <a href="#install">Install</a> ·
-  <a href="#first-keys">First keys</a> ·
   <a href="#what-is-in-it">What is in it</a> ·
+  <a href="#first-keys">First keys</a> ·
   <a href="#updates">Updates</a> ·
   <a href="#good-to-know">Good to know</a> ·
   <a href="docs/DEVELOPING.md">Change the code</a>
 </p>
-
-![The desktop with weather, calendar, to-do list and dock](docs/pictures/desktop.webp)
 
 ## Install
 
@@ -27,30 +25,9 @@ The desktop you use now stays as it is. You can go back to it on the same login 
 
 You need Arch Linux or CachyOS on a 64-bit Intel or AMD processor. Graphics can be from AMD, Intel or NVIDIA.
 
-## First keys
-
-The key with the Windows logo is called Super.
-
-| Keys | What happens |
-|---|---|
-| `Super` | Search for apps and folders |
-| `Super` `T` | Terminal |
-| `Super` `E` | Files |
-| `Super` `W` | Browser |
-| `Super` `O` | Settings |
-| `Super` `N` | Control centre: network, Bluetooth, sound |
-| `Super` `S` | Screenshot |
-| `Super` `V` | Everything you copied |
-| `Super` `Q` | Close the window |
-| `Super` `F` | Full screen |
-| `Super` arrow keys | Go to the window on that side |
-| `Super` `1` to `0` | Go to a workspace |
-| `Super` `L` | Lock |
-| `Ctrl` `Alt` `Del` | Log out, restart, power off |
-
-All of them are in Settings → Input → Keybinds, where you can also add your own.
-
 ## What is in it
+
+![The desktop with weather, calendar, to-do list and dock](docs/pictures/desktop.webp)
 
 ### The island
 
@@ -98,6 +75,29 @@ From wallpaper and colours to monitors, animations and what happens when you wal
 ![The lock screen](docs/pictures/lock.webp)
 
 </details>
+
+## First keys
+
+The key with the Windows logo is called Super.
+
+| Keys | What happens |
+|---|---|
+| `Super` | Search for apps and folders |
+| `Super` `T` | Terminal |
+| `Super` `E` | Files |
+| `Super` `W` | Browser |
+| `Super` `O` | Settings |
+| `Super` `N` | Control centre: network, Bluetooth, sound |
+| `Super` `S` | Screenshot |
+| `Super` `V` | Everything you copied |
+| `Super` `Q` | Close the window |
+| `Super` `F` | Full screen |
+| `Super` arrow keys | Go to the window on that side |
+| `Super` `1` to `0` | Go to a workspace |
+| `Super` `L` | Lock |
+| `Ctrl` `Alt` `Del` | Log out, restart, power off |
+
+All of them are in Settings → Input → Keybinds, where you can also add your own.
 
 ## Updates
 
