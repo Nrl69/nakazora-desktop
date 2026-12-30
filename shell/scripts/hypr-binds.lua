@@ -74,7 +74,7 @@ hl = setmetatable({
     end
     return stub
   end,
-}, { __index = function() return function() return stub end end })
+}, { __index = function() return stub end })
 
 -- require/dofile resolve next to the entry file, like Hyprland does
 local loaded = {}
