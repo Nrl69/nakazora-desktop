@@ -5,6 +5,7 @@ import qs.components
 
 // Modal sheet for editors (add/edit a rule, bind, ...). Declare it anywhere inside a page; open()
 // moves it onto the whole settings window so it is never clipped or laid out by the page.
+// Without an `acceptText` there is only Cancel, for a dialog where picking something is the answer.
 // Usage: SDialog { id: dlg; title: "Edit"; SRow { ... } onAccepted: ... }   then dlg.open()
 Item {
     id: dlg
@@ -19,6 +20,7 @@ Item {
     function open() {
         const top = host?.Window.contentItem;
         if (top) parent = top;
+        view.contentY = 0;
         visible = true;
     }
     function close() { visible = false; }
@@ -27,7 +29,20 @@ Item {
     width: parent ? parent.width : 0
     height: parent ? parent.height : 0
 
-    Rectangle { anchors.fill: parent; color: "black"; opacity: 0.45; MouseArea { anchors.fill: parent; onClicked: { dlg.rejected(); dlg.close(); } } }
+    // both take the wheel too: it would scroll the page behind the dialog
+    Rectangle {
+        anchors.fill: parent
+        color: "black"
+        opacity: 0.45
+        MouseArea {
+            anchors.fill: parent
+            onClicked: {
+                dlg.rejected();
+                dlg.close();
+            }
+            onWheel: wheel => wheel.accepted = true
+        }
+    }
     Rectangle {
         anchors.centerIn: parent
         width: Math.min(parent.width - 40, 640)
@@ -36,7 +51,7 @@ Item {
         color: Theme.light ? "#f6f6f6" : "#111111"
         border.width: 1
         border.color: Theme.containerHigh
-        MouseArea { anchors.fill: parent }
+        MouseArea { anchors.fill: parent; onWheel: wheel => wheel.accepted = true }
         ColumnLayout {
             id: col
             anchors.fill: parent
@@ -44,6 +59,7 @@ Item {
             spacing: 12
             Txt { text: dlg.title; font.pixelSize: 17; font.weight: Font.DemiBold }
             Flickable {
+                id: view
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 Layout.preferredHeight: body.implicitHeight
@@ -56,7 +72,7 @@ Item {
                 Layout.alignment: Qt.AlignRight
                 spacing: 8
                 SButton { text: "Cancel"; onClicked: { dlg.rejected(); dlg.close(); } }
-                SButton { text: dlg.acceptText; primary: true; enabled: dlg.canAccept; onClicked: { dlg.accepted(); dlg.close(); } }
+                SButton { visible: dlg.acceptText !== ""; text: dlg.acceptText; primary: true; enabled: dlg.canAccept; onClicked: { dlg.accepted(); dlg.close(); } }
             }
         }
     }
