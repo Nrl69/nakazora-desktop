@@ -14,6 +14,7 @@
 // The start of the shell: which windows exist, and when. Each folder in modules/ is one of them.
 import QtQuick
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Io
 import qs.services
 import "modules"
@@ -62,6 +63,19 @@ ShellRoot {
     Variants {
         model: Config.barScreens
         Island {}
+    }
+    // the island over a full-screen window
+    Variants {
+        model: Config.barScreens
+        LazyLoader {
+            id: over
+            required property ShellScreen modelData
+            active: Clients.fullscreenOn(Hyprland.monitors.values.find(m => m.name === modelData.name)?.activeWorkspace?.id)
+            Island {
+                modelData: over.modelData
+                front: true
+            }
+        }
     }
     Variants {
         model: root.dockAlive ? Config.barScreens : []

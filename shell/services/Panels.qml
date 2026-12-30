@@ -56,10 +56,15 @@ Singleton {
     // a window getting focus (clicked, launched, switched to) also closes the open panel
     Connections {
         target: Hyprland
+        property real fullscreenAt: 0
         function onRawEvent(e) {
+            // an open panel moves to the other island when full screen starts or ends (Island.qml), and the app
+            // has the focus for a moment in between
+            if (e.name === "fullscreen")
+                fullscreenAt = Date.now();
             // only a real window (an address): focus moving to "no window" (e.g. to the island itself when it
             // takes the keyboard) also sends this event with empty data, and closed panels right as they opened
-            if (e.name === "activewindowv2" && e.data && e.data !== "," && root.open !== "" && root.open !== "launcher" && root.open !== "power")
+            if (e.name === "activewindowv2" && Date.now() - fullscreenAt > 600 && e.data && e.data !== "," && root.open !== "" && root.open !== "launcher" && root.open !== "power")
                 root.close();
         }
     }

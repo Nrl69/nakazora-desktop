@@ -27,12 +27,15 @@ PanelWindow {
     // with one island (Config.singleBar) it always acts as the focused one, so notifications, volume and
     // panels show on it even while you work on another monitor
     readonly property bool focusedScreen: Config.singleBar || Hyprland.focusedMonitor === monitor
-    // a real full-screen window (game, video) on this screen. Hyprland draws the Top layer BEHIND
-    // full-screen windows (the bar, dock and opened panels would all be invisible), so while one is open
-    // the island moves to the Overlay layer: panels, volume/brightness and notifications you get then
-    // show over it. The resting bar gets out of the way (pops off like turning it off) unless
-    // "Hide for full-screen windows" is off, then it stays visible over the full-screen app.
-    // Maximized windows (Super+Alt+F) are not full screen and change nothing.
+    // A real full-screen window (game, video) on this screen. Hyprland draws the Top layer BEHIND it, and asks the
+    // windows it hides for no more pictures, so once hidden this one can't move to the Overlay layer. That's why
+    // there is a second island for as long as the full-screen window is (`front`, made in shell.qml): panels,
+    // volume/brightness and notifications you get then show in that one. The resting bar gets out of the way
+    // (pops off like turning it off) unless "Hide for full-screen windows" is off, then it stays visible over
+    // the full-screen app. Maximized windows (Super+Alt+F) are not full screen and change nothing.
+    property bool front: false
+    // which of the two shows things now
+    readonly property bool mine: front === fsOn
     readonly property bool fsOn: Clients.fullscreenOn(monitor?.activeWorkspace?.id)
     readonly property bool fsHide: Config.s.hideOnFullscreen && fsOn
     readonly property string mode: fsHide ? "off" : Config.s.barMode      // off, notch, island
@@ -43,7 +46,7 @@ PanelWindow {
     readonly property real idleWidth: 2 * Math.ceil(Math.max(Config.s.collapsedWidth, idleSizer.implicitWidth + 2 * Config.s.barHeight * 0.6) / 2)
     property string prevMode: mode
     onModeChanged: {
-        if (mode === "off" || prevMode === "off") {
+        if (!front && (mode === "off" || prevMode === "off")) {
             popping = true;
             popTimer.restart();
         }
@@ -98,6 +101,8 @@ PanelWindow {
     // a music player's song is on (the music card replaces the hover card for it)
     readonly property bool musicOn: Media.musicLive && Media.music !== null
     readonly property string want: {
+        if (!mine)
+            return "idle";
         if (!focusedScreen)
             return hovered ? (hoverKind === "song" && musicOn ? "music" : "media") : "idle";
         if (Panels.polkit.isActive)
@@ -132,7 +137,7 @@ PanelWindow {
         target: Panels
         property: "musicHover"
         value: win.shown === "music" && islandHover.hovered
-        when: win.focusedScreen
+        when: win.focusedScreen && win.mine
     }
 
     // the music card: the whole bar's width (wider with lyrics)
@@ -206,11 +211,13 @@ PanelWindow {
     color: "transparent"
     // from the setting, not `mode`: full screen must not change the reserved space (that would re-lay out
     // the windows behind the full-screen one and make them jump when it ends)
-    exclusiveZone: Config.s.barMode === "off" ? 0 : Config.s.barHeight + (Config.s.barMode === "notch" ? 0 : Config.s.gap)
+    exclusionMode: front ? ExclusionMode.Ignore : ExclusionMode.Normal
+    exclusiveZone: front ? 0 : Config.s.barMode === "off" ? 0 : Config.s.barHeight + (Config.s.barMode === "notch" ? 0 : Config.s.gap)
     WlrLayershell.namespace: "island"
-    // Overlay only while something is shown over the full-screen app: a mapped Overlay surface makes
-    // Hyprland block its full-screen fast path ("other overlays": no tearing / direct scanout)
-    WlrLayershell.layer: fsOn && (!fsHide || want !== "idle") ? WlrLayer.Overlay : WlrLayer.Top
+    WlrLayershell.layer: front ? WlrLayer.Overlay : WlrLayer.Top
+    // The window in front exists only while it shows something: a mapped Overlay surface makes Hyprland block its
+    // full-screen fast path ("other overlays": no tearing / direct scanout)
+    visible: !front || (mine && (!fsHide || want !== "idle" || island.height > 1))
     WlrLayershell.keyboardFocus: Panels.polkit.isActive || (panelOpen && (grabbing || Panels.typing)) ? WlrKeyboardFocus.Exclusive : (panelOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None)
 
     mask: Region {
@@ -222,7 +229,7 @@ PanelWindow {
     // is open). Keyboard: an Exclusive layer makes Hyprland ignore clicks everywhere
     // else, so the island takes Exclusive only for a moment on open (to get the keys) and while you type
     // (Panels.typing); otherwise OnDemand.
-    readonly property bool panelOpen: focusedScreen && Panels.open !== "" && Panels.open !== "launcher" && Panels.open !== "power"
+    readonly property bool panelOpen: mine && focusedScreen && Panels.open !== "" && Panels.open !== "launcher" && Panels.open !== "power"
     property bool grabbing: false
     // when the panel opened: while it grows, the pointer can pass over it or the click catcher can appear
     // under the pointer, which is not "leaving" it
@@ -245,7 +252,7 @@ PanelWindow {
     readonly property rect targetRect: Qt.rect((screen.width - target.width) / 2, 0, target.width, target.height + Config.s.gap)
     // sent 60 ms after it stops changing, so the whole map isn't copied on every animation frame
     onScreenRectChanged: rectTimer.restart()
-    Timer { id: rectTimer; interval: 60; onTriggered: Panels.setRect("island", win.screen.name, win.screenRect) }
+    Timer { id: rectTimer; interval: 60; onTriggered: if (win.mine) Panels.setRect("island", win.screen.name, win.screenRect) }
     // ...but a new size is published at once, as the union of where it is and where it's going: the catcher
     // would otherwise learn a grown panel's size only after the animation + 60 ms, and a quick click
     // on a menu row that had just appeared would hit the catcher, which closes the panel
@@ -255,6 +262,8 @@ PanelWindow {
         id: unionTimer
         interval: 0
         onTriggered: {
+            if (!win.mine)
+                return;
             const a = win.screenRect, b = win.targetRect;
             const x = Math.min(a.x, b.x), y = Math.min(a.y, b.y);
             Panels.setRect("island", win.screen.name, Qt.rect(x, y, Math.max(a.x + a.width, b.x + b.width) - x, Math.max(a.y + a.height, b.y + b.height) - y));
@@ -274,7 +283,7 @@ PanelWindow {
     // Also on while media plays, the mic is in use (calls) or a game is open (services/AwakeAudio.qml).
     IdleInhibitor {
         window: win
-        enabled: (Panels.caffeine || AwakeAudio.awake) && win.screen === Config.barScreens[0]
+        enabled: !win.front && (Panels.caffeine || AwakeAudio.awake) && win.screen === Config.barScreens[0]
     }
 
     // transparent copy used only to measure the idle width. It must stay "visible":

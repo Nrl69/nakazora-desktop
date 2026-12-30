@@ -19,7 +19,7 @@ Scope {
         ClickAway {
             name: "panel"
             screen: root.modelData
-            // above a full-screen window too (the island moves to Overlay then; see Island.qml)
+            // above a full-screen window too (there is an island on Overlay then; see Island.qml)
             layer: Clients.fullscreenOn(Hyprland.monitorFor(screen)?.activeWorkspace?.id) ? WlrLayer.Overlay : WlrLayer.Top
             free: ["island:", "dock:"].map(k => Panels.rects[k + screen.name]).filter(r => r)
             onPressed: Panels.close()
