@@ -43,6 +43,7 @@ CHECK_EVERY = 6 * 3600
 MAX_DOWNLOAD = 300 * 1024 * 1024
 STARTS = 45     # seconds the shell gets to answer after it was started
 SETTLES = 15    # seconds after which it has to answer again
+HINT_AFTER = 12 # seconds between two messages: the island shows one at a time
 VERSION = re.compile(r"\d+\.\d+\.\d+")
 
 
@@ -480,6 +481,15 @@ def cmd_logout(seconds):
             go_back(state, "the desktop did not start")
 
 
+def usual_wallpaper_folder():
+    """Whether the wallpapers come from Pictures/Wallpapers, not from a folder chosen in Settings."""
+    usual = str(HOME / "Pictures/Wallpapers")
+    try:
+        return json.loads((SHELL_STATE / "settings.json").read_text(encoding="utf-8")).get("wallpaperDir", usual) == usual
+    except (OSError, ValueError):
+        return True
+
+
 def cmd_watch():
     """Runs once per login, next to the shell: a new version has to prove that it works."""
     works = shell_works()
@@ -490,16 +500,23 @@ def cmd_watch():
             save(state)
             notify("Welcome to Nakazora", "Super opens the launcher, Super+T a terminal, Super+E your files. "
                                           "Super+O opens the settings, where Keybinds lists every shortcut.")
-        if not state.get("trial"):
-            return
-        if works:
-            confirm(state)
-        elif available(state.get("previous")):
-            broken, previous = go_back(state, "the shell did not start")
-            run("hyprctl", "reload", timeout=10)
-            restart_shell()
-            shell_works()
-            notify("The update was undone", f"Version {broken} didn't work here, so Nakazora went back to {previous}.")
+        # also once for people who had Nakazora before this hint existed
+        hint = works and not state.get("wallpaper_hint")
+        if hint:
+            state["wallpaper_hint"] = True
+            save(state)
+        if state.get("trial"):
+            if works:
+                confirm(state)
+            elif available(state.get("previous")):
+                broken, previous = go_back(state, "the shell did not start")
+                run("hyprctl", "reload", timeout=10)
+                restart_shell()
+                shell_works()
+                notify("The update was undone", f"Version {broken} didn't work here, so Nakazora went back to {previous}.")
+    if hint and usual_wallpaper_folder():
+        time.sleep(HINT_AFTER)
+        notify("Your own wallpapers", "Put them into Pictures/Wallpapers, then press Super+Shift+W.")
 
 
 def cmd_tick():

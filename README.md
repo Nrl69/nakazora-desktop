@@ -89,6 +89,7 @@ The key with the Windows logo is called Super.
 | `Super` `O` | Settings |
 | `Super` `N` | Control centre: network, Bluetooth, sound |
 | `Super` `S` | Screenshot |
+| `Super` `Shift` `W` | Change the wallpaper |
 | `Super` `V` | Everything you copied |
 | `Super` `Q` | Close the window |
 | `Super` `F` | Full screen |
@@ -97,7 +98,9 @@ The key with the Windows logo is called Super.
 | `Super` `L` | Lock |
 | `Ctrl` `Alt` `Del` | Log out, restart, power off |
 
-All of them are in Settings → Input → Keybinds. Click the keys of one and press the new ones to change it. You can also add your own there, or block keys that apps shouldn't get, like `Ctrl` `Q`.
+Your own wallpapers go into the folder `Pictures/Wallpapers` in your home folder. JPG, PNG and WebP pictures show up in the picker right away. To use another folder, type its path in Settings → Display → Wallpaper.
+
+All shortcuts are in Settings → Input → Keybinds. Click the keys of one and press the new ones to change it. You can also add your own there, or block keys that apps shouldn't get, like `Ctrl` `Q`.
 
 ## Updates
 
