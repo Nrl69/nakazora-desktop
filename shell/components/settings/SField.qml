@@ -10,6 +10,8 @@ Rectangle {
     property string placeholder
     property bool mono: false
     property bool live: false
+    property string icon              // on the left
+    property string hint              // small, on the right
     signal edited(string text)
     signal escaped()
     function takeFocus(): void {
@@ -21,16 +23,18 @@ Rectangle {
         input.text = "";
     }
     width: 260
-    height: 34
-    radius: 12
-    color: Theme.containerHigh
-    border.width: input.activeFocus ? 1 : 0
-    border.color: Theme.primary
+    height: SLook.control
+    radius: SLook.radius
+    color: SLook.field
+    border.width: 1
+    border.color: input.activeFocus ? Theme.primary : "transparent"
+    Icon { visible: f.icon !== ""; x: 11; anchors.verticalCenter: parent.verticalCenter; text: f.icon; size: 16; color: Theme.subtext }
+    Txt { visible: f.hint !== ""; anchors.right: parent.right; anchors.rightMargin: 11; anchors.verticalCenter: parent.verticalCenter; text: f.hint; font.pixelSize: 11; color: Qt.alpha(Theme.subtext, 0.7) }
     TextInput {
         SoftType {}
         id: input
         anchors.fill: parent
-        anchors.leftMargin: 10; anchors.rightMargin: 10
+        anchors.leftMargin: f.icon ? 35 : 10; anchors.rightMargin: f.hint ? 56 : 10
         verticalAlignment: TextInput.AlignVCenter
         text: f.text
         color: Theme.text
@@ -50,6 +54,6 @@ Rectangle {
             else
                 f.escaped();
         }
-        Txt { anchors.verticalCenter: parent.verticalCenter; visible: !input.text && !input.activeFocus; text: f.placeholder; color: Theme.subtext }
+        Txt { anchors.verticalCenter: parent.verticalCenter; visible: !input.text; text: f.placeholder; color: Theme.subtext }
     }
 }

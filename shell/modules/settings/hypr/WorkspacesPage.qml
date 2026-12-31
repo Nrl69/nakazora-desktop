@@ -271,8 +271,8 @@ ColumnLayout {
 
                 Rectangle {
                     anchors.fill: parent
-                    radius: 18
-                    color: rowArea.containsMouse ? Qt.alpha(Theme.containerHigh, 0.5) : "transparent"
+                    radius: SLook.radius
+                    color: rowArea.containsMouse ? SLook.field : "transparent"
                     Behavior on color { CAnim {} }
                 }
                 // click the row to edit (the buttons on the right sit above this and take their own clicks)
@@ -809,9 +809,9 @@ ColumnLayout {
         property bool bad: false
         signal typed(string text)
         implicitWidth: 260
-        implicitHeight: 34
-        radius: 12
-        color: Theme.containerHigh
+        implicitHeight: SLook.control
+        radius: SLook.radius
+        color: SLook.field
         border.width: lf.bad || lfInput.activeFocus ? 1 : 0
         border.color: lf.bad ? Theme.error : Theme.primary
         TextInput {

@@ -47,7 +47,7 @@ Item {
         anchors.centerIn: parent
         width: Math.min(parent.width - 40, 640)
         height: Math.min(parent.height - 40, col.implicitHeight + 32)
-        radius: 26
+        radius: 18
         color: Theme.light ? "#f6f6f6" : "#111111"
         border.width: 1
         border.color: Theme.containerHigh

@@ -299,9 +299,9 @@ ColumnLayout {
 
     // ── 1. master switch ──
     SGroup {
+        title: "Windows and workspaces"
         SRow {
             label: "Animations"
-            sub: "Master switch for all window and workspace animations"
             changed: HyprConf.isSet("animations:enabled")
             onResetRequested: HyprConf.reset("animations:enabled")
             SSwitch {
@@ -312,7 +312,7 @@ ColumnLayout {
         }
         SRow {
             label: "Wrap-around slide"
-            sub: "Changes the direction of slide animations between the first and last workspaces"
+            sub: "From the last workspace to the first the slide goes on in the same direction."
             changed: HyprConf.isSet(page.wrapKey)
             // not in the option schema, so drop it with a reload instead of HyprConf.reset()
             onResetRequested: HyprConf.update(n => {
@@ -326,7 +326,36 @@ ColumnLayout {
         }
     }
 
-    // ── 2. curves ──
+    // ── 2. animation tree ──
+    Txt {
+        Layout.fillWidth: true
+        Layout.leftMargin: 6
+        Layout.rightMargin: 6
+        text: page.animOn ? "Each animation inherits from the one above it until you change it. Click a row to set its speed, curve and style."
+                          : "Animations are off. These apply when you turn them back on."
+        color: Theme.subtext
+        font.pixelSize: 12
+        wrapMode: Text.WordWrap
+        elide: Text.ElideNone
+    }
+    Repeater {
+        model: Tree.cards
+        SGroup {
+            id: card
+            required property var modelData
+            title: card.modelData.title
+            opacity: page.animOn ? 1 : 0.5
+            Behavior on opacity { Anim { spring: false } }
+            Repeater {
+                model: Tree.leafTable.filter(l => l.card === card.modelData.id)
+                LeafRow {
+                    page: page
+                }
+            }
+        }
+    }
+
+    // ── 3. curves ──
     SGroup {
         title: "Curves"
         Item {
@@ -408,35 +437,6 @@ ColumnLayout {
             font.pixelSize: 12
             wrapMode: Text.WordWrap
             elide: Text.ElideNone
-        }
-    }
-
-    // ── 3. animation tree ──
-    Txt {
-        Layout.fillWidth: true
-        Layout.leftMargin: 6
-        Layout.rightMargin: 6
-        text: page.animOn ? "Each animation inherits from the one above it until you change it. Click a row to set its speed, curve and style."
-                          : "Animations are off. These apply when you turn them back on."
-        color: Theme.subtext
-        font.pixelSize: 12
-        wrapMode: Text.WordWrap
-        elide: Text.ElideNone
-    }
-    Repeater {
-        model: Tree.cards
-        SGroup {
-            id: card
-            required property var modelData
-            title: card.modelData.title
-            opacity: page.animOn ? 1 : 0.5
-            Behavior on opacity { Anim { spring: false } }
-            Repeater {
-                model: Tree.leafTable.filter(l => l.card === card.modelData.id)
-                LeafRow {
-                    page: page
-                }
-            }
         }
     }
 

@@ -3,27 +3,33 @@ import QtQuick.Layouts
 import qs
 import qs.components
 
-// Rounded card that stacks settings rows. Put SRow-based items inside.
-Rectangle {
+// A card that stacks settings rows (SRow), with an optional title above it.
+ColumnLayout {
+    id: grp
     default property alias rows: inner.data
+    property alias content: inner
     property string title: ""
     Layout.fillWidth: true
-    implicitHeight: inner.implicitHeight + (title ? 34 : 8)
-    radius: 22
-    color: Theme.container
+    spacing: 8
     Txt {
-        visible: parent.title !== ""
-        x: 18; y: 12
-        text: parent.title
+        visible: grp.title !== ""
+        Layout.leftMargin: 4
+        text: grp.title
         font.pixelSize: 12
         font.weight: Font.DemiBold
         color: Theme.subtext
     }
-    ColumnLayout {
-        id: inner
-        anchors.fill: parent
-        anchors.margins: 4
-        anchors.topMargin: parent.title ? 30 : 4
-        spacing: 0
+    Rectangle {
+        Layout.fillWidth: true
+        implicitHeight: inner.implicitHeight
+        radius: SLook.cardRadius
+        color: SLook.card
+        border.width: 1
+        border.color: SLook.edge
+        ColumnLayout {
+            id: inner
+            width: parent.width
+            spacing: 0
+        }
     }
 }

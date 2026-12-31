@@ -1,17 +1,11 @@
 import QtQuick
-import QtQuick.Layouts
-import qs
-import qs.components
+import qs.components.settings
 import qs.services
 
-// every row has its text here, so the search can find it; while searching only matching rows show
-// (and a Group with none left hides). Rows set label/sub/keywords; a row tied to another sets `hit`.
-Item {
-    property string label
-    property string sub
+// A row the search can find: by its label, its description and `keywords`. While searching, only matching rows show,
+// and a Group with none left hides. A row that belongs to another one sets `hit` itself.
+SRow {
     property string keywords
     property bool hit: SettingsSearch.matches([label, sub, keywords])
     visible: hit
-    Layout.fillWidth: true
-    implicitHeight: 56
 }

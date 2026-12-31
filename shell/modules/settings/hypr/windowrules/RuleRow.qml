@@ -24,8 +24,8 @@ Item {
     Rectangle {
         anchors.fill: parent
         anchors.margins: 2
-        radius: 18
-        color: hov.containsMouse ? Qt.alpha(Theme.containerHigh, 0.5) : "transparent"
+        radius: SLook.radius
+        color: hov.containsMouse ? SLook.field : "transparent"
         Behavior on color { CAnim {} }
     }
     MouseArea {

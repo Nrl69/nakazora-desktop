@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Shapes
 import qs
 import qs.components
+import qs.components.settings
 
 // Square bezier editor: grid over [0,1], dashed linear diagonal, handle lines, the curve and two draggable
 // control points (x clamped 0..1, y -1..2). The view grows to fit points outside [0,1]. Used by CurveEditor.
@@ -28,8 +29,8 @@ Rectangle {
     function py(by) { return yOff + (yHi - by) * sc; }
     implicitWidth: 240
     implicitHeight: 240
-    radius: 18
-    color: Theme.container
+    radius: SLook.cardRadius
+    color: SLook.card
 
     // 10×10 grid and the [0,1] box
     Repeater {

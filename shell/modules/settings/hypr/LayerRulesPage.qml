@@ -273,8 +273,10 @@ ColumnLayout {
         visible: page.rules.length === 0
         Layout.fillWidth: true
         implicitHeight: emptyCol.implicitHeight + 48
-        radius: 22
-        color: Theme.container
+        radius: SLook.cardRadius
+        color: SLook.card
+        border.width: 1
+        border.color: SLook.edge
         Column {
             id: emptyCol
             anchors.centerIn: parent
@@ -283,7 +285,7 @@ ColumnLayout {
             Rectangle {
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: 50; height: 50; radius: 25
-                color: Theme.containerHigh
+                color: SLook.field
                 Icon { anchors.centerIn: parent; text: "layers"; size: 25; color: Theme.subtext }
             }
             Txt {
@@ -337,8 +339,8 @@ ColumnLayout {
 
                 Rectangle {
                     anchors.fill: parent
-                    radius: 18
-                    color: rowHover.hovered ? Qt.alpha(Theme.containerHigh, 0.5) : "transparent"
+                    radius: SLook.radius
+                    color: rowHover.hovered ? SLook.field : "transparent"
                     Behavior on color { CAnim {} }
                 }
                 HoverHandler { id: rowHover }

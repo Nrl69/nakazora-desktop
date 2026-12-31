@@ -4,6 +4,7 @@
 import QtQuick
 import qs
 import qs.components
+import qs.components.settings
 
 Rectangle {
     id: lf
@@ -18,9 +19,9 @@ Rectangle {
         lfInput.forceActiveFocus();
     }
     implicitWidth: 240
-    implicitHeight: 34
-    radius: 12
-    color: Theme.containerHigh
+    implicitHeight: SLook.control
+    radius: SLook.radius
+    color: SLook.field
     border.width: lfInput.activeFocus || lf.bad ? 1 : 0
     border.color: lf.bad ? Theme.error : Theme.primary
     Icon {

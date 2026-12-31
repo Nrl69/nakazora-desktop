@@ -211,8 +211,8 @@ ColumnLayout {
                         readonly property bool isMissing: modelData.kind === "missing"
                         width: grid.cellW
                         height: 120
-                        radius: 18
-                        color: on ? Theme.primaryContainer : (cardArea.containsMouse ? Theme.containerHigh : Qt.alpha(Theme.containerHigh, 0.5))
+                        radius: SLook.radius
+                        color: on ? Theme.primaryContainer : (cardArea.containsMouse ? SLook.hover : SLook.field)
                         border.width: on ? 2 : 0
                         border.color: Theme.primary
                         Behavior on color { CAnim {} }

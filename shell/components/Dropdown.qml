@@ -3,8 +3,9 @@ import QtQuick
 import Quickshell
 import Quickshell.Widgets
 import qs
+import qs.components.settings
 
-// Dropdown: a pill showing the current choice; click opens a list in a real popup window
+// Dropdown: a field showing the current choice; click opens a list in a real popup window
 // (so it is never clipped by the settings page). Options: [{ value, label, icon? }].
 Rectangle {
     id: root
@@ -15,9 +16,9 @@ Rectangle {
 
     readonly property var cur: options.find(o => o.value === current) ?? null
     implicitWidth: 260
-    implicitHeight: 36
-    radius: 18
-    color: area.containsMouse || pop.visible ? Theme.containerHigh : Theme.container
+    implicitHeight: SLook.control
+    radius: SLook.radius
+    color: area.containsMouse || pop.visible ? SLook.hover : SLook.field
     border.width: pop.visible ? 1 : 0
     border.color: Theme.primary
     Behavior on color { CAnim {} }
@@ -72,7 +73,7 @@ Rectangle {
 
         Rectangle {
             anchors.fill: parent
-            radius: 16
+            radius: SLook.cardRadius
             color: Theme.light ? "#f4f4f4" : "#141414"
             border.width: 1
             border.color: Theme.containerHigh
@@ -89,8 +90,8 @@ Rectangle {
                     required property var modelData
                     readonly property bool on: modelData.value === root.current
                     width: ListView.view.width
-                    height: 34
-                    radius: 12
+                    height: 32
+                    radius: SLook.radius
                     color: on ? Theme.primary : (om.containsMouse ? Theme.containerHigh : "transparent")
                     Row {
                         anchors.left: parent.left

@@ -1,6 +1,7 @@
 import QtQuick
 import qs
 import qs.components
+import qs.components.settings
 
 // Text field that reports every keystroke, so a value typed right before pressing Apply is not lost.
 // Looks the same as SField. Used by the window-rule editor, its rows and the window picker.
@@ -18,9 +19,9 @@ Rectangle {
             lfInput.text = text;
     }
     implicitWidth: 200
-    implicitHeight: 34
-    radius: 12
-    color: Theme.containerHigh
+    implicitHeight: SLook.control
+    radius: SLook.radius
+    color: SLook.field
     border.width: lfInput.activeFocus ? 1 : 0
     border.color: Theme.primary
     TextInput {

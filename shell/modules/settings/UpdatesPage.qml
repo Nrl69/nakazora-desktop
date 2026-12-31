@@ -133,8 +133,8 @@ ColumnLayout {
                 required property var modelData
                 Layout.fillWidth: true
                 implicitHeight: Math.max(44, it.implicitHeight + 18)
-                radius: 16
-                color: im.containsMouse && imp.modelData.link ? Theme.containerHigh : "transparent"
+                radius: SLook.radius
+                color: im.containsMouse && imp.modelData.link ? SLook.field : "transparent"
                 RowLayout {
                     anchors.fill: parent
                     anchors.leftMargin: 14
@@ -199,7 +199,7 @@ ColumnLayout {
                     implicitWidth: cr.implicitWidth + 20
                     implicitHeight: 30
                     radius: 15
-                    color: Theme.containerHigh
+                    color: SLook.field
                     Row {
                         id: cr
                         anchors.centerIn: parent

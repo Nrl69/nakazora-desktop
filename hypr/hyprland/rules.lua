@@ -168,8 +168,9 @@ for _, class in ipairs({
     hl.window_rule({ match = { class = class }, tag = "+game" })
 end
 
--- Settings window. The shell draws its opening animation and border itself, so Hyprland's are off.
-hl.window_rule({ match = { title = "^Nakazora Settings$" }, float = true, center = true, size = { 900, 620 },
+-- Settings window. The shell draws its opening animation and border itself, so Hyprland's are off. The window picks its
+-- own size, and switches the blur on once it is fully open (shell/modules/settings/SettingsWindow.qml).
+hl.window_rule({ match = { title = "^Nakazora Settings$" }, float = true, center = true,
     no_anim = true, border_size = 0, no_shadow = true, no_blur = true })
 
 -- Minecraft launcher consoles

@@ -2,7 +2,7 @@ import QtQuick
 import qs
 import qs.components
 
-// Pill button. primary = filled accent; danger = red text.
+// Button. primary = filled accent; danger = red text.
 Rectangle {
     id: b
     property string text
@@ -11,9 +11,9 @@ Rectangle {
     property bool danger: false
     signal clicked()
     implicitWidth: row.implicitWidth + 26
-    implicitHeight: 32
-    radius: 16
-    color: primary ? Theme.primary : (ma.containsMouse ? Theme.containerHigh : Qt.alpha(Theme.containerHigh, 0.6))
+    implicitHeight: SLook.control
+    radius: SLook.radius
+    color: primary ? Theme.primary : (ma.containsMouse ? SLook.hover : SLook.field)
     opacity: enabled ? 1 : 0.45
     Behavior on color { CAnim {} }
     Row {

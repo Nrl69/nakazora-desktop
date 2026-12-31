@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Widgets
 import qs
 import qs.components
+import qs.components.settings
 import "rules.js" as Rules
 
 // One open window in the window picker: app icon, title, class and workspace. Used by WindowPicker.qml.
@@ -16,8 +17,8 @@ Rectangle {
     signal doubleClicked()
     Layout.fillWidth: true
     implicitHeight: 52
-    radius: 16
-    color: sel ? Theme.primaryContainer : (pm.containsMouse ? Theme.containerHigh : "transparent")
+    radius: SLook.radius
+    color: sel ? Theme.primaryContainer : (pm.containsMouse ? SLook.field : "transparent")
     Behavior on color { CAnim {} }
 
     // app icon: the .desktop entry for the class, else the class as an icon name, else a generic one

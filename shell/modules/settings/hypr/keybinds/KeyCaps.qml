@@ -2,6 +2,7 @@
 import QtQuick
 import qs
 import qs.components
+import qs.components.settings
 
 Rectangle {
     id: root
@@ -11,7 +12,7 @@ Rectangle {
 
     implicitWidth: row.implicitWidth + 10
     implicitHeight: 34
-    radius: 11
+    radius: SLook.radius
     color: area.containsMouse && clickable ? Qt.alpha(Theme.text, 0.16) : Qt.alpha(Theme.text, 0.05)
     Behavior on color { CAnim {} }
     Row {

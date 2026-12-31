@@ -1,8 +1,10 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import qs
+import qs.components.settings
 
-// Segmented picker (like "Off | Notch | Island"): one rounded track, a highlight that slides to the choice.
+// Segmented picker (like "Off | Notch | Floating"): one rounded track, a highlight that slides to the choice.
+// `small` is the one of the Settings window.
 Rectangle {
     id: root
     property var options: []      // [{ label, value, icon? }]
@@ -13,8 +15,8 @@ Rectangle {
     readonly property int index: Math.max(0, options.findIndex(o => o.value === current))
     implicitWidth: row.implicitWidth + 8
     implicitHeight: small ? 32 : 38
-    radius: height / 2
-    color: Theme.container
+    radius: small ? SLook.radius : height / 2
+    color: small ? SLook.field : Theme.container
 
     Rectangle {
         id: hl
@@ -25,7 +27,7 @@ Rectangle {
         y: 4
         width: target ? target.width : 0
         height: parent.height - 8
-        radius: height / 2
+        radius: Math.min(height / 2, Math.max(4, root.radius - 2))
         color: Theme.primary
         Behavior on x { Anim {} }
         Behavior on width { Anim {} }

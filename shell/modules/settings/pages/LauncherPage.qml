@@ -1,6 +1,5 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Layouts
 import Quickshell
 import qs
 import qs.components
@@ -8,9 +7,8 @@ import qs.services
 import qs.components.settings
 import "../controls"
 
-ColumnLayout {
+Columns {
     id: lp
-    spacing: 12
     // The apps for the five "Default apps" lists and "Add a favourite", sorted out in ONE pass over the installed
     // apps and one frame after the page is up: each row filtering the whole list for itself held the page back ~165 ms.
     property var appOptions: ({})
@@ -48,39 +46,26 @@ ColumnLayout {
             lp.appsReady = true;
         }
     }
-    Group {
-        SettingRow {
-            id: defaultAppsRow
-            label: "Default apps"
-            sub: "Opened by the keyboard shortcuts (terminal, browser, files…). System tools never appear in the launcher."
-            implicitHeight: Math.max(52, defaultAppsLabel.implicitHeight + 20)
-            RowLabel { id: defaultAppsLabel; anchors.left: parent.left; anchors.leftMargin: 14; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 28
-                label: defaultAppsRow.label; sub: defaultAppsRow.sub }
-        }
-        Repeater {
-            model: [
-                { kind: "terminal", label: "Terminal", cats: ["TerminalEmulator"] },
-                { kind: "browser", label: "Browser", cats: ["WebBrowser"] },
-                { kind: "files", label: "Files", cats: ["FileManager"] },
-                { kind: "music", label: "Music", cats: ["Audio", "Music", "Player"] },
-                { kind: "editor", label: "Editor", cats: ["TextEditor", "IDE"] }
-            ]
-            SettingRow {
-                id: da
-                required property var modelData
-                readonly property var options: lp.appOptions[da.modelData.kind] ?? []
-                readonly property string current: (Config.s.defaultApps ?? {})[da.modelData.kind] ?? ""
-                label: da.modelData.label
-                // the chosen app's name too, so searching "kitty" finds the Terminal row
-                keywords: "default app " + (da.options.find(o => o.value === da.current)?.label ?? "")
-                hit: SettingsSearch.matches([da.label, da.keywords]) || defaultAppsRow.hit
-                implicitHeight: 52
-                Txt { anchors.left: parent.left; anchors.leftMargin: 14; anchors.verticalCenter: parent.verticalCenter; text: da.label }
-                Dropdown {
-                    anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter
-                    width: Math.min(300, parent.width - 140)
-                    options: da.options
-                    current: da.current
+    Side {
+        Group {
+            title: "Default apps"
+            Repeater {
+                model: [
+                    { kind: "terminal", label: "Terminal" },
+                    { kind: "browser", label: "Browser" },
+                    { kind: "files", label: "Files" },
+                    { kind: "music", label: "Music" },
+                    { kind: "editor", label: "Editor" }
+                ]
+                Pick {
+                    id: da
+                    required property var modelData
+                    label: da.modelData.label
+                    // the chosen app's name too, so searching "kitty" finds the Terminal row
+                    keywords: "default apps " + (da.options.find(o => o.value === da.current)?.label ?? "")
+                    wide: 210
+                    options: lp.appOptions[da.modelData.kind] ?? []
+                    current: (Config.s.defaultApps ?? {})[da.modelData.kind] ?? ""
                     placeholder: da.options.length ? "Choose…" : (lp.appsReady ? "None installed" : "")
                     onPicked: v => {
                         const m = Object.assign({}, Config.s.defaultApps ?? {});
@@ -90,168 +75,121 @@ ColumnLayout {
                 }
             }
         }
-    }
-    Group {
-        SettingRow {
-            id: favRow
-            label: "Favourites"
-            sub: "The icon row at the top of the launcher. Click one here to unpin it; drag them in the launcher to reorder."
-            keywords: "pinned pin " + Config.s.launcherPinned.map(x => DesktopEntries.byId(x)?.name ?? x).join(" ")
-            implicitHeight: favFlow.implicitHeight + favLabel.height + 34
-            RowLabel {
-                id: favLabel
-                x: 14; y: 12
-                width: parent.width - 28
-                label: favRow.label
-                sub: favRow.sub
+        Group {
+            Toggle {
+                label: "Find folders too"
+                sub: "From the second letter of their name on."
+                keywords: "find folders in the launcher folder search index"
+                key: "launcherFolders"
             }
-            Flow {
-                id: favFlow
-                x: 14; y: favLabel.height + 22
-                width: parent.width - 28
-                spacing: 6
+            More {
+                hint: "other drives, skipped folders, rebuild"
+                keys: ["launcherPlaces", "launcherSkip"]
+                // the two lists the folder list is built from; a change rebuilds it a moment later
                 Repeater {
-                    model: Config.s.launcherPinned
-                    Pill {
-                        required property string modelData
-                        text: (DesktopEntries.byId(modelData)?.name ?? modelData) + "  ✕"
-                        onClicked: Launcher.unpin(modelData)
+                    model: [
+                        { key: "launcherPlaces", path: true, label: "Places", placeholder: "/path/to/folder", sub: "Searched besides your home folder." },
+                        { key: "launcherSkip", path: false, label: "Skipped folders", placeholder: "Folder name", sub: "What is in folders of this name isn't listed." }
+                    ]
+                    SettingRow {
+                        id: fl
+                        required property var modelData
+                        readonly property var items: Config.s[fl.modelData.key] ?? []
+                        // a place is a full path (a bare name is taken as a folder in home); a skipped folder is a name only
+                        function add(typed: string): void {
+                            let v = typed.trim().replace(/\/+$/, "");
+                            if (fl.modelData.path) {
+                                if (v && !v.startsWith("/") && v !== "~" && !v.startsWith("~/"))
+                                    v = "~/" + v;
+                            } else {
+                                v = v.slice(v.lastIndexOf("/") + 1);
+                            }
+                            if (v && !fl.items.includes(v))
+                                Config.s[fl.modelData.key] = [...fl.items, v];
+                        }
+                        label: fl.modelData.label
+                        sub: fl.modelData.sub
+                        keywords: "folder search " + fl.items.join(" ")
+                        enabled: Config.s.launcherFolders
+                        below: Flow {
+                            width: parent.width
+                            spacing: 6
+                            Repeater {
+                                model: fl.items
+                                Pill {
+                                    required property string modelData
+                                    text: modelData
+                                    onClicked: Config.s[fl.modelData.key] = fl.items.filter(x => x !== modelData)
+                                }
+                            }
+                            SField {
+                                id: flField
+                                width: 180
+                                height: 28
+                                placeholder: fl.modelData.placeholder
+                                onEdited: t => {
+                                    fl.add(t);
+                                    flField.clear();
+                                }
+                            }
+                        }
                     }
                 }
-            }
-        }
-        SettingRow {
-            id: favAdd
-            label: "Add a favourite"
-            keywords: "pin app"
-            hit: SettingsSearch.matches([favAdd.label, favAdd.keywords]) || favRow.hit
-            implicitHeight: 52
-            Txt { anchors.left: parent.left; anchors.leftMargin: 14; anchors.verticalCenter: parent.verticalCenter; text: favAdd.label }
-            Dropdown {
-                anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter
-                width: Math.min(300, parent.width - 160)
-                options: lp.pinnable
-                current: ""
-                placeholder: lp.appsReady ? "Choose an app…" : ""
-                onPicked: v => Launcher.pin(v)
+                SettingRow {
+                    label: "Folder list"
+                    sub: Launcher.indexing ? "Being built…"
+                        : Launcher.indexedAt > 0 ? "Built " + Qt.formatDateTime(new Date(Launcher.indexedAt), Config.s.use24h ? "ddd HH:mm" : "ddd h:mm ap") + ", new every day"
+                        : "Built when the launcher is first opened."
+                    keywords: "folder search index rebuild rescan"
+                    enabled: Config.s.launcherFolders && !Launcher.indexing
+                    SButton { text: "Rebuild"; icon: "refresh"; onClicked: Launcher.refreshIndex(true) }
+                }
             }
         }
     }
-    Group {
-        title: "Folder search"
-        Toggle {
-            label: "Find folders in the launcher"
-            sub: "Type at least two letters of a folder's name. The folder list is rebuilt once a day, at low priority."
-            keywords: "folder search index"
-            key: "launcherFolders"
-        }
-        // the two lists the folder list is built from; a change rebuilds it a moment later
-        Repeater {
-            model: [
-                { key: "launcherPlaces", path: true, label: "Places", placeholder: "/path/to/folder",
-                  sub: "Searched besides your home folder: other drives or big folders. Click one to remove it." },
-                { key: "launcherSkip", path: false, label: "Skipped folders", placeholder: "Folder name",
-                  sub: "Folder names whose contents are left out, e.g. Music (the folder itself is still found). Click one to remove it." }
-            ]
+    Side {
+        Group {
             SettingRow {
-                id: fl
-                required property var modelData
-                readonly property var items: Config.s[fl.modelData.key] ?? []
-                // a place is a full path (a bare name is taken as a folder in home); a skipped folder is a name only
-                function add(typed: string): void {
-                    let v = typed.trim().replace(/\/+$/, "");
-                    if (fl.modelData.path) {
-                        if (v && !v.startsWith("/") && v !== "~" && !v.startsWith("~/"))
-                            v = "~/" + v;
-                    } else {
-                        v = v.slice(v.lastIndexOf("/") + 1);
-                    }
-                    if (v && !fl.items.includes(v))
-                        Config.s[fl.modelData.key] = [...fl.items, v];
-                }
-                label: fl.modelData.label
-                sub: fl.modelData.sub
-                keywords: "folder search " + fl.items.join(" ")
-                enabled: Config.s.launcherFolders
-                opacity: enabled ? 1 : 0.45
-                implicitHeight: flFlow.implicitHeight + flLabel.height + 34
-                RowLabel {
-                    id: flLabel
-                    x: 14; y: 12
-                    width: parent.width - 28
-                    label: fl.label
-                    sub: fl.sub
-                }
-                Flow {
-                    id: flFlow
-                    x: 14; y: flLabel.height + 22
-                    width: parent.width - 28
+                label: "Favourites"
+                sub: "The row at the top of the launcher. Drag them there to change the order."
+                keywords: "pinned pin add a favourite " + Config.s.launcherPinned.map(x => DesktopEntries.byId(x)?.name ?? x).join(" ")
+                below: Flow {
+                    width: parent.width
                     spacing: 6
                     Repeater {
-                        model: fl.items
+                        model: Config.s.launcherPinned
                         Pill {
                             required property string modelData
-                            text: modelData + "  ✕"
-                            onClicked: Config.s[fl.modelData.key] = fl.items.filter(x => x !== modelData)
+                            text: DesktopEntries.byId(modelData)?.name ?? modelData
+                            onClicked: Launcher.unpin(modelData)
                         }
                     }
-                    SField {
-                        id: flField
-                        width: 220
-                        height: 30
-                        radius: 15
-                        placeholder: fl.modelData.placeholder
-                        onEdited: t => {
-                            fl.add(t);
-                            flField.clear();
-                        }
+                    Dropdown {
+                        width: 180
+                        height: 28
+                        options: lp.pinnable
+                        current: ""
+                        placeholder: lp.appsReady ? "Add an app…" : ""
+                        onPicked: v => Launcher.pin(v)
                     }
                 }
             }
         }
-        SettingRow {
-            id: flBuild
-            label: "Folder list"
-            sub: Launcher.indexing ? "Being built…"
-                : Launcher.indexedAt > 0 ? "Built " + Qt.formatDateTime(new Date(Launcher.indexedAt), Config.s.use24h ? "ddd HH:mm" : "ddd h:mm ap")
-                : "Not built yet: it is built when the launcher is first opened."
-            keywords: "folder search index rebuild rescan"
-            enabled: Config.s.launcherFolders && !Launcher.indexing
-            opacity: Config.s.launcherFolders ? 1 : 0.45
-            RowLabel { anchors.left: parent.left; anchors.leftMargin: 14; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 170; label: flBuild.label; sub: flBuild.sub }
-            SButton {
-                anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter
-                text: "Rebuild now"
-                icon: "refresh"
-                onClicked: Launcher.refreshIndex(true)
-            }
-        }
-    }
-    Group {
-        SettingRow {
-            id: hidRow
-            label: "Hidden apps"
-            sub: "Right-click an app in the launcher to hide it. Click one here to show it again."
-            keywords: Config.s.launcherHidden.map(x => DesktopEntries.byId(x)?.name ?? x).join(" ")
-            implicitHeight: hidFlow.implicitHeight + hidLabel.height + 34
-            RowLabel {
-                id: hidLabel
-                x: 14; y: 12
-                width: parent.width - 28
-                label: hidRow.label
-                sub: hidRow.sub
-            }
-            Flow {
-                id: hidFlow
-                x: 14; y: hidLabel.height + 22
-                width: parent.width - 28
-                spacing: 6
-                Repeater {
-                    model: Config.s.launcherHidden
-                    Pill {
-                        required property string modelData
-                        text: (DesktopEntries.byId(modelData)?.name ?? modelData) + "  ✕"
-                        onClicked: Config.s.launcherHidden = Config.s.launcherHidden.filter(x => x !== modelData)
+        Group {
+            SettingRow {
+                label: "Hidden apps"
+                sub: "Right-click an app in the launcher to hide it."
+                keywords: Config.s.launcherHidden.map(x => DesktopEntries.byId(x)?.name ?? x).join(" ")
+                below: Flow {
+                    width: parent.width
+                    spacing: 6
+                    Repeater {
+                        model: Config.s.launcherHidden
+                        Pill {
+                            required property string modelData
+                            text: DesktopEntries.byId(modelData)?.name ?? modelData
+                            onClicked: Config.s.launcherHidden = Config.s.launcherHidden.filter(x => x !== modelData)
+                        }
                     }
                 }
             }

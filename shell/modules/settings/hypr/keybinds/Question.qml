@@ -16,8 +16,8 @@ Rectangle {
     Layout.rightMargin: 10
     Layout.bottomMargin: 8
     implicitHeight: line.implicitHeight + 16
-    radius: 14
-    color: Theme.containerHigh
+    radius: SLook.radius
+    color: SLook.field
     RowLayout {
         id: line
         anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; leftMargin: 14; rightMargin: 8 }

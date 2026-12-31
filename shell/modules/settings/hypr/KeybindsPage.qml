@@ -83,6 +83,26 @@ ColumnLayout {
             return row.combos.some(k => Combo.comboOf(k, "") === Combo.comboOf(page.wanted, ""));
         return Rows.matches(row, query.trim().toLowerCase().split(/[\s+]+/).filter(w => w !== ""));
     }
+    // There are about a hundred rows, so each is only made when it comes near the view, and then stays. Where a row
+    // is, is estimated from the lowest height rows can have: too early is fine, too late would show a gap.
+    readonly property int rowHeight: 50
+    readonly property var tops: {
+        let y = 0;
+        return cards.map(c => {
+            const top = y;
+            y += c.rows.length * rowHeight;
+            return top;
+        });
+    }
+    readonly property var view: {
+        let p = page.parent;
+        while (p && p.contentY === undefined)
+            p = p.parent;
+        return p;
+    }
+    readonly property real edge: view ? view.contentY + view.height + 400 : 0
+    property real reached: 0
+    onEdgeChanged: reached = Math.max(reached, edge)
     function toggleSet(name) {
         openSets = Object.assign({}, openSets, { [name]: !openSets[name] });
     }
@@ -538,10 +558,21 @@ ColumnLayout {
             required property var modelData
             readonly property var host: page
             title: card.modelData.title
+            required property int index
             Repeater {
                 model: card.modelData.rows
-                ShortcutRow {
-                    page: card.host
+                Loader {
+                    id: place
+                    required property var modelData
+                    required property int index
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: item?.implicitHeight ?? page.rowHeight
+                    active: page.reached > page.tops[card.index] + index * page.rowHeight
+                    sourceComponent: ShortcutRow {
+                        page: card.host
+                        modelData: place.modelData
+                        first: place.index === 0
+                    }
                 }
             }
         }

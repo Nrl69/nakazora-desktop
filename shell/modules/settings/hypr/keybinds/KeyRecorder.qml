@@ -34,8 +34,8 @@ RowLayout {
         id: capPill
         Layout.fillWidth: true
         implicitHeight: 62
-        radius: 18
-        color: recorder.recording ? Qt.alpha(Theme.primary, 0.14) : Theme.containerHigh
+        radius: SLook.radius
+        color: recorder.recording ? Qt.alpha(Theme.primary, 0.14) : SLook.field
         border.width: recorder.recording ? 1 : 0
         border.color: Theme.primary
         Behavior on color { CAnim {} }

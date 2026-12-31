@@ -18,7 +18,7 @@ Rectangle {
     id: term
     property string dir
     readonly property bool active: Updates.runActive
-    radius: 18
+    radius: SLook.cardRadius
     color: Qt.alpha("#000000", Theme.light ? 0.06 : 0.35)
     implicitHeight: 460
 
@@ -268,9 +268,9 @@ Rectangle {
             // password (sudo) or any other answer
             Rectangle {
                 Layout.fillWidth: true
-                implicitHeight: 34
-                radius: 12
-                color: Theme.containerHigh
+                implicitHeight: SLook.control
+                radius: SLook.radius
+                color: SLook.field
                 border.width: term.ask === "password" ? 1 : 0
                 border.color: Theme.primary
                 TextInput {

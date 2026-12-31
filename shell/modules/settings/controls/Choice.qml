@@ -1,21 +1,21 @@
 import QtQuick
 import qs
 import qs.components
-import qs.services
 
+// a row with a few choices side by side for the setting `key`
 SettingRow {
     id: c
     property string key
     property var options
+    property var current: Config.s[key]
+    signal picked(var value)
+    onPicked: value => { if (key) Config.s[key] = value; }
     // the choices are searchable too ("notch" finds Top bar)
     keywords: (c.options ?? []).map(o => o.label).join(" ")
-    implicitHeight: Math.max(58, lab.implicitHeight + 24)
-    RowLabel { id: lab; anchors.left: parent.left; anchors.leftMargin: 14; anchors.verticalCenter: parent.verticalCenter; width: parent.width - seg.width - 46; label: c.label; sub: c.sub }
     Segmented {
-        id: seg
-        anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter
+        small: true
         options: c.options
-        current: Config.s[c.key]
-        onPicked: v => Config.s[c.key] = v
+        current: c.current
+        onPicked: v => c.picked(v)
     }
 }

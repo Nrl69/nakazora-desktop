@@ -370,8 +370,8 @@ SDialog {
         signal clicked()
         implicitWidth: chipRow.implicitWidth + 22
         implicitHeight: 28
-        radius: 14
-        color: chip.on ? Theme.primary : (chipArea.containsMouse ? Theme.containerHigh : Qt.alpha(Theme.containerHigh, 0.6))
+        radius: SLook.radius
+        color: chip.on ? Theme.primary : (chipArea.containsMouse ? SLook.hover : SLook.field)
         Behavior on color { CAnim {} }
         Row {
             id: chipRow

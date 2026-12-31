@@ -6,97 +6,103 @@
    "icon": "sliders-horizontal-arrow-symbolic",
    "sections": [
     {
-     "id": "general",
+     "id": "general:gaps",
      "label": "Gaps",
      "options": [
       {
        "key": "general:gaps_in",
-       "label": "Inner gaps",
-       "description": "Gaps between windows in pixels",
+       "label": "Between windows",
        "type": "int",
        "default": 5,
        "min": 0,
-       "max": 100
+       "max": 100,
+       "unit": "px",
+       "common": true,
+       "keywords": "inner pixels"
       },
       {
        "key": "general:gaps_out",
-       "label": "Outer gaps",
-       "description": "Gaps between windows and monitor edges in pixels",
+       "label": "To the screen edge",
        "type": "int",
        "default": 20,
        "min": 0,
-       "max": 100
+       "max": 100,
+       "unit": "px",
+       "common": true,
+       "keywords": "outer between windows monitor edges pixels"
       }
      ]
     },
     {
      "id": "general:borders",
      "label": "Borders",
+     "more": "colours, resizing at the border",
      "options": [
       {
        "key": "general:border_size",
-       "label": "Border size",
+       "label": "Thickness",
        "type": "int",
        "default": 1,
-       "description": "Size of the border around windows",
        "min": 0,
-       "max": 20
+       "max": 20,
+       "unit": "px",
+       "common": true,
+       "keywords": "around windows"
+      },
+      {
+       "key": "general:col.active_border",
+       "label": "Colour, window in use",
+       "type": "gradient",
+       "default": "0xffffffff",
+       "keywords": "color"
+      },
+      {
+       "key": "general:col.inactive_border",
+       "label": "Colour, other windows",
+       "type": "gradient",
+       "default": "0xff444444",
+       "keywords": "color"
       },
       {
        "key": "general:resize_on_border",
-       "label": "Resize on border",
+       "label": "Resize at the border",
        "type": "bool",
        "default": false,
-       "description": "Enables resizing windows by clicking and dragging on borders and gaps"
+       "description": "Drag a border or a gap.",
+       "keywords": "enables resizing windows clicking dragging borders gaps"
       },
       {
        "key": "general:extend_border_grab_area",
-       "label": "Extend border grab area",
-       "description": "Extends the area around the border where you can click and drag for resize",
+       "label": "Width of that area",
+       "description": "Around the border.",
        "depends_on": "general:resize_on_border",
        "type": "int",
        "default": 15,
        "min": 0,
-       "max": 100
+       "max": 100,
+       "unit": "px",
+       "keywords": "extends where click drag resize"
       },
       {
        "key": "general:hover_icon_on_border",
-       "label": "Hover icon on border",
-       "description": "Show a cursor icon when hovering on borders",
+       "label": "Resize pointer",
+       "description": "While the mouse is on a border.",
        "depends_on": "general:resize_on_border",
        "type": "bool",
-       "default": true
+       "default": true,
+       "keywords": "show cursor hovering borders"
       }
      ]
     },
     {
-     "id": "general:border_colors",
-     "label": "Border Colors",
-     "options": [
-      {
-       "key": "general:col.active_border",
-       "label": "Active border color",
-       "description": "Border color for the active window",
-       "type": "gradient",
-       "default": "0xffffffff"
-      },
-      {
-       "key": "general:col.inactive_border",
-       "label": "Inactive border color",
-       "description": "Border color for inactive windows",
-       "type": "gradient",
-       "default": "0xff444444"
-      }
-     ]
-    },
-    {
-     "id": "general:layout",
-     "label": "Layout",
+     "id": "general:arranging",
+     "label": "Arranging",
+     "more": "snap distances, tearing in games",
      "options": [
       {
        "key": "general:layout",
        "label": "Layout",
-       "description": "Which layout to use for tiling",
+       "description": "How new windows are placed.",
        "type": "choice",
        "values": [
         {
@@ -116,63 +122,66 @@
          "label": "Monocle"
         }
        ],
-       "default": "dwindle"
+       "default": "dwindle",
+       "common": true,
+       "keywords": "which tiling"
+      },
+      {
+       "key": "general:snap:enabled",
+       "label": "Snap floating windows",
+       "description": "To each other and to the screen edge.",
+       "type": "bool",
+       "default": false,
+       "common": true,
+       "keywords": "snapping"
+      },
+      {
+       "key": "general:snap:window_gap",
+       "label": "Snaps to a window from",
+       "depends_on": "general:snap:enabled",
+       "type": "int",
+       "default": 10,
+       "min": 0,
+       "max": 100,
+       "unit": "px",
+       "keywords": "minimum pixels between windows before snapping"
+      },
+      {
+       "key": "general:snap:monitor_gap",
+       "label": "Snaps to the screen edge from",
+       "depends_on": "general:snap:enabled",
+       "type": "int",
+       "default": 10,
+       "min": 0,
+       "max": 100,
+       "unit": "px",
+       "keywords": "minimum pixels between window edges before snapping"
+      },
+      {
+       "key": "general:snap:border_overlap",
+       "label": "Share one border",
+       "depends_on": "general:snap:enabled",
+       "type": "bool",
+       "default": false,
+       "description": "Two windows side by side have one border between them.",
+       "keywords": "true such worth space"
+      },
+      {
+       "key": "general:snap:respect_gaps",
+       "label": "Keep the gaps",
+       "depends_on": "general:snap:enabled",
+       "type": "bool",
+       "default": false,
+       "description": "Snapped windows keep the gap of the others.",
+       "keywords": "true snapping between"
       },
       {
        "key": "general:allow_tearing",
        "label": "Allow tearing",
-       "description": "Allow screen tearing for reduced latency",
-       "type": "bool",
-       "default": false
-      }
-     ]
-    },
-    {
-     "id": "general:snap",
-     "label": "Snap",
-     "options": [
-      {
-       "key": "general:snap:enabled",
-       "label": "Enable snap",
-       "description": "Enable snapping for floating windows",
-       "type": "bool",
-       "default": false
-      },
-      {
-       "key": "general:snap:window_gap",
-       "label": "Window snap gap",
-       "depends_on": "general:snap:enabled",
-       "type": "int",
-       "default": 10,
-       "description": "Minimum gap in pixels between windows before snapping",
-       "min": 0,
-       "max": 100
-      },
-      {
-       "key": "general:snap:monitor_gap",
-       "label": "Monitor snap gap",
-       "depends_on": "general:snap:enabled",
-       "type": "int",
-       "default": 10,
-       "description": "Minimum gap in pixels between window and monitor edges before snapping",
-       "min": 0,
-       "max": 100
-      },
-      {
-       "key": "general:snap:border_overlap",
-       "label": "Border overlap",
-       "depends_on": "general:snap:enabled",
+       "description": "Less delay in games. Only for windows with a rule for it.",
        "type": "bool",
        "default": false,
-       "description": "If true, windows snap such that only one border's worth of space is between them"
-      },
-      {
-       "key": "general:snap:respect_gaps",
-       "label": "Respect gaps",
-       "depends_on": "general:snap:enabled",
-       "type": "bool",
-       "default": false,
-       "description": "If true, snapping will respect gaps between windows"
+       "keywords": "screen reduced latency"
       }
      ]
     }
@@ -184,8 +193,9 @@
    "icon": "appearance-symbolic",
    "sections": [
     {
-     "id": "decoration",
-     "label": "Rounding and Opacity",
+     "id": "decoration:windows",
+     "label": "Windows",
+     "more": "opacity in full screen, other dimming",
      "options": [
       {
        "key": "decoration:rounding",
@@ -193,119 +203,132 @@
        "max": 50,
        "type": "int",
        "default": 0,
-       "description": "Rounded corners' radius (in layout px)",
-       "min": 0
-      },
-      {
-       "key": "decoration:rounding_power",
-       "label": "Rounding power",
-       "step": 0.1,
-       "type": "float",
-       "default": 2.0,
-       "description": "Rounding power of corners (2 is a circle)",
-       "min": 2,
-       "max": 10
+       "min": 0,
+       "unit": "px",
+       "common": true,
+       "keywords": "rounded corners radius layout"
       },
       {
        "key": "decoration:active_opacity",
-       "label": "Active opacity",
-       "description": "Opacity of active windows",
+       "label": "Opacity, window in use",
        "step": 0.05,
        "type": "float",
        "default": 1.0,
        "min": 0,
-       "max": 1
+       "max": 1,
+       "common": true,
+       "keywords": "windows"
       },
       {
        "key": "decoration:inactive_opacity",
-       "label": "Inactive opacity",
-       "description": "Opacity of inactive windows",
+       "label": "Opacity, other windows",
        "step": 0.05,
        "type": "float",
        "default": 1.0,
        "min": 0,
-       "max": 1
-      },
-      {
-       "key": "decoration:fullscreen_opacity",
-       "label": "Fullscreen opacity",
-       "description": "Opacity of fullscreen windows",
-       "step": 0.05,
-       "type": "float",
-       "default": 1.0,
-       "min": 0,
-       "max": 1
+       "max": 1,
+       "common": true
       },
       {
        "key": "decoration:dim_inactive",
-       "label": "Dim inactive",
+       "label": "Dim the other windows",
        "type": "bool",
        "default": false,
-       "description": "Enables dimming of inactive windows"
+       "common": true,
+       "keywords": "enables dimming"
       },
       {
        "key": "decoration:dim_strength",
-       "label": "Dim strength",
-       "description": "How much to dim inactive windows",
+       "label": "How dark",
        "step": 0.05,
        "depends_on": "decoration:dim_inactive",
        "type": "float",
        "default": 0.5,
        "min": 0,
-       "max": 1
+       "max": 1,
+       "common": true,
+       "keywords": "inactive windows"
+      },
+      {
+       "key": "decoration:rounding_power",
+       "label": "Corner shape",
+       "step": 0.1,
+       "type": "float",
+       "default": 2.0,
+       "description": "2 is a circle, more is squarer.",
+       "min": 2,
+       "max": 10,
+       "keywords": "corners"
+      },
+      {
+       "key": "decoration:fullscreen_opacity",
+       "label": "Opacity in full screen",
+       "step": 0.05,
+       "type": "float",
+       "default": 1.0,
+       "min": 0,
+       "max": 1,
+       "keywords": "windows"
       },
       {
        "key": "decoration:dim_around",
-       "label": "Dim around",
-       "description": "Dim factor for floating windows when a dialog is open",
+       "label": "Dim around a dialog",
+       "description": "For windows with a rule for it.",
        "step": 0.05,
        "type": "float",
        "default": 0.4,
        "min": 0,
-       "max": 1
+       "max": 1,
+       "keywords": "factor floating open"
       },
       {
        "key": "decoration:dim_special",
-       "label": "Dim special",
-       "description": "Dim the rest of the screen when a special workspace is open",
+       "label": "Dim behind the special workspace",
        "step": 0.05,
        "type": "float",
        "default": 0.2,
        "min": 0,
-       "max": 1
+       "max": 1,
+       "keywords": "rest screen open"
       }
      ]
     },
     {
      "id": "decoration:blur",
      "label": "Blur",
+     "more": "noise, contrast, menus",
      "options": [
       {
        "key": "decoration:blur:enabled",
-       "label": "Enable blur",
+       "label": "Blur behind see-through windows",
        "type": "bool",
        "default": true,
-       "description": "Enable kawase window background blur"
+       "common": true,
+       "keywords": "kawase background"
       },
       {
        "key": "decoration:blur:size",
-       "label": "Blur size",
-       "description": "Blur radius in pixels",
+       "label": "Size",
        "min": 1,
        "depends_on": "decoration:blur:enabled",
        "type": "int",
        "default": 8,
-       "max": 100
+       "max": 100,
+       "unit": "px",
+       "common": true,
+       "keywords": "radius pixels"
       },
       {
        "key": "decoration:blur:passes",
-       "label": "Blur passes",
+       "label": "Passes",
        "min": 1,
        "depends_on": "decoration:blur:enabled",
        "type": "int",
        "default": 1,
-       "description": "The amount of passes to perform",
-       "max": 10
+       "description": "More is softer, and more work for the graphics card.",
+       "max": 10,
+       "common": true,
+       "keywords": "amount perform"
       },
       {
        "key": "decoration:blur:ignore_opacity",
@@ -407,23 +430,46 @@
     {
      "id": "decoration:shadow",
      "label": "Shadow",
+     "more": "offset, scale, falloff",
      "options": [
       {
        "key": "decoration:shadow:enabled",
-       "label": "Enable shadow",
+       "label": "Window shadows",
        "type": "bool",
        "default": true,
-       "description": "Enable drop shadows on windows"
+       "common": true,
+       "keywords": "drop windows"
       },
       {
        "key": "decoration:shadow:range",
-       "label": "Shadow range",
+       "label": "Size",
        "depends_on": "decoration:shadow:enabled",
        "type": "int",
        "default": 4,
-       "description": "Shadow range (size) in layout px",
        "min": 0,
-       "max": 100
+       "max": 100,
+       "unit": "px",
+       "common": true,
+       "keywords": "layout"
+      },
+      {
+       "key": "decoration:shadow:color",
+       "label": "Colour",
+       "depends_on": "decoration:shadow:enabled",
+       "type": "gradient",
+       "default": "0xee1a1a1a",
+       "description": "Its last two digits set how strong it is.",
+       "common": true,
+       "keywords": "alpha dictates opacity"
+      },
+      {
+       "key": "decoration:shadow:color_inactive",
+       "label": "Colour, other windows",
+       "default": "0xee1a1a1a",
+       "depends_on": "decoration:shadow:enabled",
+       "type": "gradient",
+       "description": "Empty: the same colour.",
+       "keywords": "fall back"
       },
       {
        "key": "decoration:shadow:render_power",
@@ -453,22 +499,6 @@
        "default": 1.0,
        "min": 0,
        "max": 1
-      },
-      {
-       "key": "decoration:shadow:color",
-       "label": "Shadow color",
-       "depends_on": "decoration:shadow:enabled",
-       "type": "gradient",
-       "default": "0xee1a1a1a",
-       "description": "Shadow's color. Alpha dictates shadow's opacity."
-      },
-      {
-       "key": "decoration:shadow:color_inactive",
-       "label": "Inactive shadow color",
-       "default": "0xee1a1a1a",
-       "depends_on": "decoration:shadow:enabled",
-       "type": "gradient",
-       "description": "Inactive shadow color. (if not set, will fall back to col.shadow)"
       }
      ]
     }
@@ -502,15 +532,18 @@
     {
      "id": "input",
      "label": "Keyboard",
+     "more": "layout switching, other options",
      "options": [
       {
        "key": "input:kb_layout",
-       "label": "Keyboard layouts",
-       "description": "Active layouts in order; the first is the default. Add a layout-switch shortcut under Keyboard options.",
+       "label": "Layouts",
+       "description": "The first is the default, like us,ara.",
        "type": "keyboard_layouts",
        "source": "xkb_input_sources",
        "companion_key": "input:kb_variant",
-       "default": "us"
+       "default": "us",
+       "common": true,
+       "keywords": "keyboard active order layout-switch shortcut under options"
       },
       {
        "key": "input:kb_variant",
@@ -521,59 +554,69 @@
        "description": "Appropriate XKB keymap parameter"
       },
       {
-       "key": "input:kb_options",
-       "label": "Keyboard options",
-       "description": "Modifier keys, layout switching, and other keyboard tweaks",
-       "source": "xkb_options",
-       "multi": true,
-       "type": "string",
-       "default": ""
-      },
-      {
-       "key": "input:numlock_by_default",
-       "label": "Numlock by default",
-       "description": "Enable numlock on startup",
-       "type": "bool",
-       "default": false
+       "key": "input:repeat_delay",
+       "label": "Repeat delay",
+       "type": "int",
+       "default": 600,
+       "description": "How long a key is held before it repeats.",
+       "min": 0,
+       "max": 2000,
+       "unit": "ms",
+       "common": true,
+       "keywords": "held-down repeated milliseconds"
       },
       {
        "key": "input:repeat_rate",
        "label": "Repeat rate",
        "type": "int",
        "default": 25,
-       "description": "The repeat rate for held-down keys, in repeats per second.",
+       "description": "How often a held key repeats, per second.",
        "min": 0,
-       "max": 200
+       "max": 200,
+       "common": true,
+       "keywords": "held-down keys"
       },
       {
-       "key": "input:repeat_delay",
-       "label": "Repeat delay",
-       "type": "int",
-       "default": 600,
-       "description": "Delay before a held-down key is repeated, in milliseconds.",
-       "min": 0,
-       "max": 2000
+       "key": "input:numlock_by_default",
+       "label": "Num Lock on at the start",
+       "type": "bool",
+       "default": false,
+       "common": true,
+       "keywords": "enable startup"
+      },
+      {
+       "key": "input:kb_options",
+       "label": "Options",
+       "description": "Like grp:alt_shift_toggle, which switches layouts with Alt Shift.",
+       "source": "xkb_options",
+       "multi": true,
+       "type": "string",
+       "default": "",
+       "keywords": "keyboard modifier keys switching other tweaks"
       }
      ]
     },
     {
      "id": "input:mouse",
      "label": "Mouse",
+     "more": "left-handed, focus",
      "options": [
       {
        "key": "input:sensitivity",
-       "label": "Mouse sensitivity",
-       "description": "Mouse sensitivity (-1.0 to 1.0, 0 is default)",
+       "label": "Speed",
+       "description": "0 is the mouse's own.",
        "step": 0.05,
        "type": "float",
        "default": 0.0,
        "min": -1,
-       "max": 1
+       "max": 1,
+       "common": true,
+       "keywords": "default"
       },
       {
        "key": "input:accel_profile",
-       "label": "Acceleration profile",
-       "description": "How cursor speed changes relative to mouse movement speed",
+       "label": "Acceleration",
+       "description": "Flat: the pointer always moves as far as the mouse.",
        "type": "choice",
        "values": [
         {
@@ -589,12 +632,33 @@
          "label": "Adaptive"
         }
        ],
-       "default": ""
+       "default": "",
+       "common": true,
+       "keywords": "cursor speed changes relative movement"
+      },
+      {
+       "key": "input:scroll_factor",
+       "label": "Scroll speed",
+       "min": 0.1,
+       "max": 10.0,
+       "step": 0.1,
+       "type": "float",
+       "default": 1.0,
+       "common": true,
+       "keywords": "multiplier amount"
+      },
+      {
+       "key": "input:natural_scroll",
+       "label": "Natural scrolling",
+       "description": "Turns the direction around.",
+       "type": "bool",
+       "default": false,
+       "common": true,
+       "keywords": "enable inverted"
       },
       {
        "key": "input:follow_mouse",
-       "label": "Follow mouse",
-       "description": "Window focus follows mouse movement",
+       "label": "Focus follows the mouse",
        "type": "choice",
        "values": [
         {
@@ -610,38 +674,25 @@
          "label": "Loose (no mouse focus)"
         }
        ],
-       "default": 1
-      },
-      {
-       "key": "input:natural_scroll",
-       "label": "Natural scroll",
-       "description": "Enable natural (inverted) scrolling",
-       "type": "bool",
-       "default": false
-      },
-      {
-       "key": "input:scroll_factor",
-       "label": "Scroll factor",
-       "description": "Multiplier for scroll amount",
-       "min": 0.1,
-       "max": 10.0,
-       "step": 0.1,
-       "type": "float",
-       "default": 1.0
+       "default": 1,
+       "common": true,
+       "keywords": "window movement"
       },
       {
        "key": "input:left_handed",
-       "label": "Left-handed mode",
+       "label": "Left-handed",
        "type": "bool",
        "default": false,
-       "description": "Switches RMB and LMB"
+       "description": "Swaps the left and the right button.",
+       "keywords": "mode switches"
       },
       {
        "key": "input:mouse_refocus",
-       "label": "Mouse refocus",
-       "description": "Re-focus the window under the cursor when switching workspaces",
+       "label": "Focus what is under the pointer",
+       "description": "Also when windows or workspaces change under it.",
        "type": "bool",
-       "default": true
+       "default": true,
+       "keywords": "re-focus cursor switching"
       },
       {
        "key": "input:float_switch_override_focus",
@@ -666,27 +717,44 @@
     {
      "id": "input:touchpad",
      "label": "Touchpad",
+     "more": "buttons, dragging",
      "options": [
-      {
-       "key": "input:touchpad:disable_while_typing",
-       "label": "Disable while typing",
-       "description": "Ignore touchpad input while typing on the keyboard",
-       "type": "bool",
-       "default": true
-      },
-      {
-       "key": "input:touchpad:natural_scroll",
-       "label": "Natural scroll",
-       "description": "Enable natural scrolling on touchpad",
-       "type": "bool",
-       "default": false
-      },
       {
        "key": "input:touchpad:tap-to-click",
        "label": "Tap to click",
-       "description": "Tapping sends a click (1, 2, or 3 fingers for LMB, RMB, MMB)",
+       "description": "Two fingers for a right click, three for the middle one.",
        "type": "bool",
-       "default": true
+       "default": true,
+       "common": true,
+       "keywords": "tapping sends"
+      },
+      {
+       "key": "input:touchpad:natural_scroll",
+       "label": "Natural scrolling",
+       "description": "The page moves with your fingers.",
+       "type": "bool",
+       "default": false,
+       "common": true,
+       "keywords": "enable"
+      },
+      {
+       "key": "input:touchpad:scroll_factor",
+       "label": "Scroll speed",
+       "min": 0.1,
+       "max": 10.0,
+       "step": 0.1,
+       "type": "float",
+       "default": 1.0,
+       "common": true,
+       "keywords": "multiplier applied amount movement"
+      },
+      {
+       "key": "input:touchpad:disable_while_typing",
+       "label": "Off while typing",
+       "type": "bool",
+       "default": true,
+       "common": true,
+       "keywords": "ignore keyboard"
       },
       {
        "key": "input:touchpad:clickfinger_behavior",
@@ -740,16 +808,6 @@
         }
        ],
        "default": 0
-      },
-      {
-       "key": "input:touchpad:scroll_factor",
-       "label": "Touchpad scroll factor",
-       "min": 0.1,
-       "max": 10.0,
-       "step": 0.1,
-       "type": "float",
-       "default": 1.0,
-       "description": "Multiplier applied to the amount of scroll movement."
       }
      ]
     }
@@ -761,29 +819,112 @@
    "icon": "hyprmod-cursor-symbolic",
    "sections": [
     {
-     "id": "cursor",
-     "label": "General",
+     "id": "cursor:visibility",
+     "label": "Hide the pointer",
+     "more": "touch, tablet",
      "options": [
       {
-       "key": "cursor:no_hardware_cursors",
-       "label": "Hardware cursors",
+       "key": "cursor:inactive_timeout",
+       "label": "After",
+       "description": "0 is never.",
+       "type": "float",
+       "default": 0.0,
+       "min": 0,
+       "max": 20,
+       "unit": "s",
+       "common": true,
+       "keywords": "seconds before hiding hide"
+      },
+      {
+       "key": "cursor:hide_on_key_press",
+       "label": "While typing",
+       "type": "bool",
+       "default": false,
+       "description": "Until the mouse moves.",
+       "common": true,
+       "keywords": "hides moved"
+      },
+      {
+       "key": "cursor:hide_on_touch",
+       "label": "While using a touchscreen",
+       "type": "bool",
+       "default": true,
+       "keywords": "hides last input until mouse done"
+      },
+      {
+       "key": "cursor:hide_on_tablet",
+       "label": "While using a pen tablet",
+       "type": "bool",
+       "default": false,
+       "keywords": "hides last input until mouse done"
+      }
+     ]
+    },
+    {
+     "id": "cursor",
+     "label": "Behaviour",
+     "more": "workspaces, hardware cursor, zoom",
+     "options": [
+      {
+       "key": "cursor:no_warps",
+       "label": "Never move it by itself",
+       "description": "Otherwise it jumps to a window you switch to with the keyboard.",
+       "type": "bool",
+       "default": false,
+       "common": true,
+       "keywords": "disable focusing keybinds"
+      },
+      {
+       "key": "cursor:persistent_warps",
+       "label": "Back to the same place",
+       "description": "In a window it jumps to, it lands where it was before.",
+       "type": "bool",
+       "default": false,
+       "keywords": "persistent warps remember cursor position"
+      },
+      {
+       "key": "cursor:warp_on_change_workspace",
+       "label": "Move it with the workspace",
+       "description": "To the window used last there. Always: even if it never moves by itself.",
        "type": "choice",
-       "default": 2,
-       "description": "Disables hardware cursors.",
+       "default": 0,
        "values": [
         {
          "id": "0",
-         "label": "Disabled"
+         "label": "Off"
         },
         {
          "id": "1",
-         "label": "Enabled"
+         "label": "On"
         },
         {
          "id": "2",
-         "label": "Auto"
+         "label": "Always"
         }
-       ]
+       ],
+       "keywords": "warp change cursor focused window switching force"
+      },
+      {
+       "key": "cursor:no_hardware_cursors",
+       "label": "Hardware cursor",
+       "type": "choice",
+       "default": 2,
+       "description": "Try another choice when the pointer stutters or is missing.",
+       "values": [
+        {
+         "id": "0",
+         "label": "On"
+        },
+        {
+         "id": "1",
+         "label": "Off"
+        },
+        {
+         "id": "2",
+         "label": "Automatic"
+        }
+       ],
+       "keywords": "disables"
       },
       {
        "key": "cursor:enable_hyprcursor",
@@ -791,41 +932,6 @@
        "type": "bool",
        "default": true,
        "description": "Whether to enable hyprcursor support"
-      },
-      {
-       "key": "cursor:no_warps",
-       "label": "Disable cursor warps",
-       "description": "Do not warp the cursor when focusing, using keybinds, etc.",
-       "type": "bool",
-       "default": false
-      },
-      {
-       "key": "cursor:persistent_warps",
-       "label": "Persistent warps",
-       "description": "Remember cursor position per window when warping back",
-       "type": "bool",
-       "default": false
-      },
-      {
-       "key": "cursor:warp_on_change_workspace",
-       "label": "Warp on workspace change",
-       "description": "Move cursor to the last focused window after switching workspaces. Force ignores the no_warps setting.",
-       "type": "choice",
-       "default": 0,
-       "values": [
-        {
-         "id": "0",
-         "label": "disable"
-        },
-        {
-         "id": "1",
-         "label": "enable"
-        },
-        {
-         "id": "2",
-         "label": "force"
-        }
-       ]
       },
       {
        "key": "cursor:zoom_factor",
@@ -836,42 +942,6 @@
        "description": "The factor to zoom by around the cursor. 1 means no zoom.",
        "min": 1,
        "max": 10
-      }
-     ]
-    },
-    {
-     "id": "cursor:visibility",
-     "label": "Visibility",
-     "options": [
-      {
-       "key": "cursor:inactive_timeout",
-       "label": "Inactive timeout",
-       "description": "Seconds before hiding cursor (0 to never hide)",
-       "type": "float",
-       "default": 0.0,
-       "min": 0,
-       "max": 20
-      },
-      {
-       "key": "cursor:hide_on_key_press",
-       "label": "Hide on key press",
-       "type": "bool",
-       "default": false,
-       "description": "Hides the cursor when you press any key until the mouse is moved."
-      },
-      {
-       "key": "cursor:hide_on_touch",
-       "label": "Hide on touch",
-       "type": "bool",
-       "default": true,
-       "description": "Hides the cursor when the last input was a touch input until a mouse input is done."
-      },
-      {
-       "key": "cursor:hide_on_tablet",
-       "label": "Hide on tablet",
-       "type": "bool",
-       "default": false,
-       "description": "Hides the cursor when the last input was a tablet input until a mouse input is done."
       }
      ]
     }

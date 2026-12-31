@@ -1,6 +1,7 @@
 import QtQuick
 import qs
 import qs.components
+import qs.components.settings
 
 // Text field like SField, plus: typing(t) on every keystroke, commit() to take uncommitted text (used before
 // Save, which does not move focus), sync() to show the bound value again. Used by CurveEditor and LeafRow.
@@ -20,9 +21,9 @@ Rectangle {
         inp.text = Qt.binding(() => ef.text);
     }
     implicitWidth: 260
-    implicitHeight: 34
-    radius: 12
-    color: Theme.containerHigh
+    implicitHeight: SLook.control
+    radius: SLook.radius
+    color: SLook.field
     border.width: inp.activeFocus ? 1 : 0
     border.color: Theme.primary
     TextInput {

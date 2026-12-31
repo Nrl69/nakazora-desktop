@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Shapes
 import qs
 import qs.components
+import qs.components.settings
 
 // 32×32 curve picture (a wave icon for springs). Used by CurveRow.
 // Adapted from HyprMod (GPL-3.0).
@@ -16,8 +17,8 @@ Rectangle {
     function py(by) { return inset + (hi - by) / (hi - lo) * (height - 2 * inset); }
     implicitWidth: 32
     implicitHeight: 32
-    radius: 9
-    color: Theme.containerHigh
+    radius: SLook.radius
+    color: SLook.field
     Shape {
         visible: !!th.pts
         anchors.fill: parent

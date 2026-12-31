@@ -1033,9 +1033,9 @@ ColumnLayout {
             ti.forceActiveFocus();
         }
         implicitWidth: 260
-        implicitHeight: 34
-        radius: 12
-        color: Theme.containerHigh
+        implicitHeight: SLook.control
+        radius: SLook.radius
+        color: SLook.field
         border.width: ti.activeFocus ? 1 : 0
         border.color: Theme.primary
         TextInput {

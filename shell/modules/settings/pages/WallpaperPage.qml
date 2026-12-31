@@ -1,9 +1,21 @@
 import QtQuick
-import qs
-import qs.components
+import qs.components.settings
 import qs.services
 import "../controls"
 
-Group {
-    TextSetting { label: "Wallpaper folder"; key: "wallpaperDir" }
+Columns {
+    Side {
+        Group {
+            SettingRow {
+                label: "Wallpaper"
+                keywords: "change choose background picture"
+                SButton { text: "Choose"; icon: "wallpaper"; onClicked: Panels.toggle("wallpaper") }
+            }
+        }
+    }
+    Side {
+        Group {
+            TextSetting { label: "Folder"; keywords: "wallpaper folder"; key: "wallpaperDir" }
+        }
+    }
 }

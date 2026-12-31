@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Layouts
 import qs
 import qs.components
+import qs.components.settings
 import "model.js" as Model
 import "labels.js" as Labels
 
@@ -19,8 +20,8 @@ Item {
     clip: true
     Rectangle {
         anchors.fill: parent
-        radius: 16
-        color: Qt.alpha(Theme.containerHigh, 0.35)
+        radius: SLook.radius
+        color: SLook.card
     }
     Repeater {
         model: canvas.page.nCards

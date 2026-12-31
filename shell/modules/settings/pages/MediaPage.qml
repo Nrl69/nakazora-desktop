@@ -1,26 +1,20 @@
 import QtQuick
-import QtQuick.Layouts
 import qs
-import qs.components
-import qs.services
 import "../controls"
 
-ColumnLayout {
-    spacing: 12
-    Group {
-        Toggle { label: "Show now playing when hovering the island"; keywords: "media"; key: "hoverMedia" }
-    }
-    Group {
-        title: "Music players"
-        Toggle {
-            label: "Open the music card on a new song"
-            sub: "Spotify, Feishin, Tauon… and music sites in the browser. Videos and other browser tabs don't count."
-            keywords: "now playing dynamic island peek"
-            key: "musicPeek"
+Columns {
+    Side {
+        Group {
+            Toggle { label: "Show a new song"; sub: "Its card opens for a moment. Videos don't count."; keywords: "music card open on a new song peek spotify"; key: "musicPeek" }
+            Range { label: "It stays"; keywords: "music card stays open seconds peek"; key: "musicPeekSecs"; from: 1; to: 6; unit: "s"; enabled: Config.s.musicPeek }
+            Toggle { label: "Lyrics on the card"; sub: "When the player sends them."; keywords: "music lyrics synced"; key: "musicLyrics" }
         }
-        Range { label: "Card stays open"; keywords: "music card seconds peek"; key: "musicPeekSecs"; from: 1; to: 6; unit: "s"; enabled: Config.s.musicPeek }
-        Toggle { label: "Lyrics on the card"; sub: "When the player sends synced lyrics."; keywords: "music lyrics"; key: "musicLyrics" }
-        Toggle { label: "Level bars"; sub: "Small bars that move with the music, next to the song in the bar."; keywords: "music visualizer waveform"; key: "musicBars" }
-        Toggle { label: "Hide now playing notifications"; sub: "Players like Cider send one for every song; the island shows the song instead."; keywords: "music notifications cider"; key: "hideNowPlayingNotifs" }
+    }
+    Side {
+        Group {
+            Toggle { label: "Song when the pointer is on the bar"; keywords: "show now playing when hovering the island media"; key: "hoverMedia" }
+            Toggle { label: "Level bars"; sub: "They move with the music, beside the song."; keywords: "music visualizer waveform"; key: "musicBars" }
+            Toggle { label: "Hide the players' own notifications"; sub: "Some send one for every song."; keywords: "now playing notifications cider"; key: "hideNowPlayingNotifs" }
+        }
     }
 }

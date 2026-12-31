@@ -434,8 +434,8 @@ ColumnLayout {
 
         Rectangle {
             anchors.fill: parent
-            radius: 18
-            color: arHit.containsMouse ? Qt.alpha(Theme.containerHigh, 0.5) : "transparent"
+            radius: SLook.radius
+            color: arHit.containsMouse ? SLook.field : "transparent"
             Behavior on color { CAnim {} }
         }
         MouseArea {
@@ -557,8 +557,8 @@ ColumnLayout {
 
         Rectangle {
             anchors.fill: parent
-            radius: 18
-            color: erHit.containsMouse ? Qt.alpha(Theme.containerHigh, 0.5) : "transparent"
+            radius: SLook.radius
+            color: erHit.containsMouse ? SLook.field : "transparent"
             Behavior on color { CAnim {} }
         }
         MouseArea {
@@ -676,9 +676,9 @@ ColumnLayout {
             input.cursorPosition = input.text.length;
         }
         implicitWidth: 260
-        implicitHeight: 34
-        radius: 12
-        color: Theme.containerHigh
+        implicitHeight: SLook.control
+        radius: SLook.radius
+        color: SLook.field
         border.width: input.activeFocus ? 1 : 0
         border.color: Theme.primary
         Icon {

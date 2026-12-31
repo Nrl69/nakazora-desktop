@@ -4,6 +4,7 @@ import QtQuick.Layouts
 import qs
 import qs.components
 import qs.components.settings
+import "../../controls"
 import "catalog.js" as Catalog
 import "rules.js" as Rules
 

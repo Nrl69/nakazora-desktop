@@ -48,8 +48,8 @@ SDialog {
             required property var modelData
             width: ListView.view.width
             height: 46
-            radius: 14
-            color: area.containsMouse ? Theme.containerHigh : "transparent"
+            radius: SLook.radius
+            color: area.containsMouse ? SLook.field : "transparent"
             RowLayout {
                 anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
                 spacing: 12
