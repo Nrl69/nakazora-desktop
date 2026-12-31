@@ -7,5 +7,14 @@ SettingRow {
     id: ts
     property string key
     property string placeholder
-    SField { width: 210; text: Config.s[ts.key]; placeholder: ts.placeholder; onEdited: t => Config.s[ts.key] = t }
+    SField {
+        id: field
+        width: 210
+        text: Config.s[ts.key]
+        placeholder: ts.placeholder
+        savesOnLeave: true
+        onEdited: t => Config.s[ts.key] = t
+    }
+    // another page or closing the window: the field goes without losing the focus first
+    Component.onDestruction: field.commit()
 }

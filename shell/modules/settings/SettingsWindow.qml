@@ -156,6 +156,19 @@ FloatingWindow {
     }
     readonly property real line: 4
 
+    // A press beside a text field that `savesOnLeave` ends typing there. It lies on top of everything and passes every
+    // press on to what is below.
+    MouseArea {
+        id: beside
+        anchors.fill: parent
+        z: 1000
+        onPressed: press => {
+            const field = Window.activeFocusItem?.saves;
+            if (field && !field.contains(beside.mapToItem(field, press.x, press.y)))
+                card.forceActiveFocus();   // it saves when it loses the focus
+            press.accepted = false;
+        }
+    }
     Rectangle {
         id: card
         anchors.centerIn: parent

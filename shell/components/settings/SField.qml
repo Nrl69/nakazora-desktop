@@ -4,12 +4,15 @@ import qs.components
 
 // Single-line text field. `text` is the committed value; edited() fires on Enter / focus loss.
 // live: edited() fires on every keystroke instead (search boxes), and Esc sends escaped().
+// savesOnLeave: a click anywhere else in the settings window counts as focus loss too (SettingsWindow.qml). Only for
+// values that do no harm half-typed.
 Rectangle {
     id: f
     property string text
     property string placeholder
     property bool mono: false
     property bool live: false
+    property bool savesOnLeave: false
     property string icon              // on the left
     property string hint              // small, on the right
     signal edited(string text)
@@ -17,6 +20,11 @@ Rectangle {
     function takeFocus(): void {
         input.forceActiveFocus();
         input.selectAll();
+    }
+    // takes what was typed without Enter
+    function commit(): void {
+        if (input.text !== text)
+            edited(input.text);
     }
     // empties what was typed (`text` itself is only the committed value)
     function clear(): void {
@@ -33,6 +41,7 @@ Rectangle {
     TextInput {
         SoftType {}
         id: input
+        readonly property Item saves: f.savesOnLeave ? f : null
         anchors.fill: parent
         anchors.leftMargin: f.icon ? 35 : 10; anchors.rightMargin: f.hint ? 56 : 10
         verticalAlignment: TextInput.AlignVCenter
@@ -42,7 +51,7 @@ Rectangle {
         font.pixelSize: 13
         clip: true
         selectByMouse: true
-        onEditingFinished: if (text !== f.text) f.edited(text)
+        onEditingFinished: f.commit()
         // textEdited, not textChanged: only the user's typing, so writing `text` from outside doesn't echo back
         onTextEdited: if (f.live) f.edited(text)
         // only live fields take Esc, so in every other field it still reaches the dialog or page around it;
