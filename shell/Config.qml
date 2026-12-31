@@ -45,7 +45,9 @@ Singleton {
         path: Quickshell.statePath("settings.json")
         watchChanges: true
         onFileChanged: reload()
-        onAdapterUpdated: writeAdapter()
+        // settings changed together are written together: with a write for each, the file was read back in between and
+        // undid the ones that weren't in it yet
+        onAdapterUpdated: Qt.callLater(writeAdapter)
         onLoaded: root.ready = true
         onLoadFailed: err => {
             if (err === FileViewError.FileNotFound)
