@@ -34,7 +34,14 @@ Preview {
         Behavior on x { Anim { spring: false } }
         Behavior on y { Anim { spring: false } }
         Behavior on radius { Anim { spring: false } }
-        Txt { x: 16 + parent.border.width; y: 14 + parent.border.width; text: parent.name; font.pixelSize: 12; color: Theme.subtext }
+        // at the outer side: the panel covers the middle
+        Txt {
+            x: parent.used ? 16 + parent.border.width : parent.width - width - 16 - parent.border.width
+            y: 14 + parent.border.width
+            text: parent.name
+            font.pixelSize: 12
+            color: Theme.subtext
+        }
     }
     Window { name: "Window in use"; used: true; x: pre.outer }
     Window { name: "Other window"; x: pre.outer + width + 2 * pre.inner }
