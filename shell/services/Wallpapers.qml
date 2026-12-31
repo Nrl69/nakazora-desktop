@@ -34,7 +34,8 @@ Singleton {
     Process {
         id: watch
         running: Config.ready
-        command: ["inotifywait", "-m", "-q", "-e", "create,delete,moved_to,moved_from,close_write", Config.s.wallpaperDir]
+        // setpriv ends it together with the shell: on its own it only notices when it next has something to write
+        command: ["setpriv", "--pdeathsig", "TERM", "inotifywait", "-m", "-q", "-e", "create,delete,moved_to,moved_from,close_write", Config.s.wallpaperDir]
         stdout: SplitParser {
             onRead: settle.restart()
         }
