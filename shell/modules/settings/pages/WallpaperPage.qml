@@ -15,7 +15,13 @@ Columns {
     }
     Side {
         Group {
-            TextSetting { label: "Folder"; keywords: "wallpaper folder"; key: "wallpaperDir" }
+            TextSetting {
+                label: "Folder"
+                sub: Wallpapers.note
+                keywords: "wallpaper folder pictures"
+                key: "wallpaperDir"
+                placeholder: Wallpapers.shorten(Wallpapers.standard)
+            }
         }
     }
 }

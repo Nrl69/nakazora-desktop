@@ -29,7 +29,10 @@ Item {
         list.currentIndex = Math.max(0, i);
         list.positionViewAtIndex(Math.max(0, i), PathView.Center);
     }
-    Component.onCompleted: syncIndex()
+    Component.onCompleted: {
+        Wallpapers.refresh();
+        syncIndex();
+    }
     // the list is a new array after every rescan, which resets the view
     Connections {
         target: Wallpapers
@@ -42,8 +45,16 @@ Item {
         spacing: 6
         RowLayout {
             Layout.fillWidth: true
-            Txt { text: "Wallpaper"; font.pixelSize: 17; font.weight: Font.DemiBold; Layout.fillWidth: true }
-            Txt { text: Config.s.wallpaperDir.split("/").pop(); color: Theme.subtext; font.pixelSize: 12 }
+            spacing: 24
+            Txt { text: "Wallpaper"; font.pixelSize: 17; font.weight: Font.DemiBold }
+            Txt {
+                Layout.fillWidth: true
+                horizontalAlignment: Text.AlignRight
+                elide: Text.ElideMiddle
+                text: Wallpapers.shorten(Wallpapers.folder) + "  ·  " + Wallpapers.note
+                color: Theme.subtext
+                font.pixelSize: 12
+            }
         }
 
         // A carousel that loops: after the last wallpaper comes the first (and the other way round)
@@ -155,7 +166,7 @@ Item {
             }
             Txt {
                 text: Wallpapers.list.length ? (list.currentIndex + 1) + "/" + Wallpapers.list.length + "  ·  "
-                    + (root.current && root.current.path === Config.s.wallpaper ? "In use" : "Enter to apply") : ""
+                    + (root.current && root.current.path === Config.s.wallpaper ? "In use" : "Click it or press Enter to use it") : ""
                 color: Theme.subtext
                 font.pixelSize: 12
             }
