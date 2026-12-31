@@ -19,7 +19,7 @@ ColumnLayout {
         return results.settings.pages.findIndex(p => p.label === label);
     }
     // pages with shell settings, built in the results while searching
-    readonly property var compPages: results.settings.pages.map((p, i) => ({ index: i, icon: p.icon, label: p.label, comp: p.comp }))
+    readonly property var compPages: results.settings.pages.map((p, i) => ({ index: i, label: p.label, comp: p.comp }))
         .filter(p => !!p.comp)
     // a page whose label, description or keywords match; the keywords that matched replace the description
     readonly property var pageHits: {
@@ -31,31 +31,23 @@ ColumnLayout {
                 return;
             const kw = (p.keywords ?? []).filter(k => SettingsSearch.words.some(w => SettingsSearch.norm(k).includes(w)));
             const byText = SettingsSearch.matches([p.label, p.desc]);
-            out.push({ index: i, icon: p.icon, label: p.label, sub: byText || !kw.length ? p.desc : kw.slice(0, 4).join("  ·  ") });
+            out.push({ index: i, label: p.label, sub: byText || !kw.length ? p.desc : kw.slice(0, 4).join("  ·  ") });
         });
         return out;
     }
     // entries of the list pages (keybinds, rules, autostart, env), rebuilt only when searching
     // starts or the data changes, not per keystroke
-    readonly property var dataIndex: results.settings.searching ? results.buildData(HyprConf.d, results.configBinds) : []
-    // the shortcuts of the Hyprland settings (keybinds.lua, user.lua), not only the ones made here: read once
-    // per window, the first time a search starts, with the same reader the Keybinds page uses
-    property var configBinds: ({})
-    property bool configBindsRead: false
-    readonly property bool searching: results.settings.searching
-    onSearchingChanged: {
-        if (searching && !configBindsRead) {
-            configBindsRead = true;
-            bindReader.running = true;
-        }
-    }
+    readonly property var dataIndex: results.settings.searching ? results.buildData(HyprConf.d, results.settings.configBinds) : []
+    // the shortcuts of the Hyprland settings (keybinds.lua, user.lua), not only the ones made here: read with the
+    // first search, by the reader the Keybinds page uses. The window keeps them, these results go with every search.
     Process {
         id: bindReader
+        running: results.settings.configBinds === null
         command: ["lua5.4", Quickshell.shellPath("scripts/hypr-binds.lua"), Config.hyprDir + "/hyprland.lua", HyprConf.target]
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
-                    results.configBinds = JSON.parse(text);
+                    results.settings.configBinds = JSON.parse(text);
                 } catch (e) {
                     console.warn("Settings search: couldn't read the shortcuts from the config reader:", e);
                 }
@@ -80,7 +72,7 @@ ColumnLayout {
         const add = (label, text, sub, on) => {
             const i = results.indexOf(label);
             if (i >= 0 && text)
-                out.push({ index: i, icon: results.settings.pages[i].icon, text: text, sub: sub + (on === false ? "  ·  off" : "") });
+                out.push({ index: i, text: text, sub: sub + (on === false ? "  ·  off" : "") });
         };
         for (const b of d.binds ?? []) {
             const ds = b?.dispatcher;

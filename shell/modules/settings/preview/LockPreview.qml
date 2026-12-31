@@ -54,13 +54,13 @@ Preview {
             spacing: 8
             Card {
                 on: Config.s.lockSystem
-                tall: (card.room - 8) * 0.55
+                tall: Config.s.lockMedia ? (card.room - 8) * 0.55 : card.room
                 Icon { x: 10; y: 10; text: "terminal"; size: 14; color: "white" }
                 Column { x: 10; y: 34; spacing: 7; Repeater { model: [84, 66, 96, 58]; Line { required property int modelData; width: modelData } } }
             }
             Card {
                 on: Config.s.lockMedia
-                tall: (card.room - 8) * 0.45
+                tall: Config.s.lockSystem ? (card.room - 8) * 0.45 : card.room
                 gradient: Gradient {
                     GradientStop { position: 0; color: Qt.alpha(Theme.primary, 0.45) }
                     GradientStop { position: 1; color: Qt.alpha("white", 0.06) }
@@ -113,7 +113,7 @@ Preview {
             }
             Card {
                 on: Config.s.lockNotifs
-                tall: (card.room - 8) * 0.6
+                tall: Config.s.lockResources ? (card.room - 8) * 0.6 : card.room
                 Icon { x: 10; y: 10; text: "notifications"; size: 14; color: "white" }
                 Column { x: 10; y: 34; spacing: 7; Repeater { model: [92, 70, 84]; Line { required property int modelData; width: modelData } } }
             }

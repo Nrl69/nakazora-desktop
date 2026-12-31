@@ -4,7 +4,7 @@ import qs
 import qs.components
 import qs.services
 
-// Two windows under the bar, in their real size: gaps, borders, corners and how see-through they are.
+// Two windows under the bar, in their real size: gaps, borders and corners. The Appearance page also shows a panel.
 Preview {
     id: pre
     function num(key: string): real {
@@ -19,7 +19,7 @@ Preview {
     readonly property real inner: num("general:gaps_in")
     readonly property real outer: num("general:gaps_out")
     // the space the bar keeps free above the windows
-    readonly property real under: Config.s.barMode === "off" ? 0 : Config.s.barHeight + (Config.s.barMode === "island" ? 2 * Config.s.gap : 0)
+    readonly property real under: Config.s.barMode === "off" ? 0 : Config.s.barHeight + (Config.s.barMode === "island" ? Config.s.gap : 0)
 
     component Window: Rectangle {
         property string name
@@ -29,7 +29,6 @@ Preview {
         height: 400
         radius: pre.num("decoration:rounding")
         color: Theme.surface
-        opacity: Math.max(0.1, pre.num(used ? "decoration:active_opacity" : "decoration:inactive_opacity"))
         border.width: pre.num("general:border_size")
         border.color: pre.edge(used ? "general:col.active_border" : "general:col.inactive_border")
         Behavior on x { Anim { spring: false } }
@@ -39,5 +38,32 @@ Preview {
     }
     Window { name: "Window in use"; used: true; x: pre.outer }
     Window { name: "Other window"; x: pre.outer + width + 2 * pre.inner }
-    MiniIsland {}
+    MiniIsland {
+        open: pre.page === "Appearance"
+        card: Qt.size(300, 124)
+        Column {
+            anchors.centerIn: parent
+            spacing: 18
+            Row {
+                anchors.horizontalCenter: parent.horizontalCenter
+                spacing: 14
+                Repeater {
+                    model: ["wifi", "bluetooth", "dark_mode"]
+                    Rectangle {
+                        id: button
+                        required property string modelData
+                        required property int index
+                        width: 44; height: 44; radius: 22
+                        color: index === 0 ? Theme.primary : Theme.containerHigh
+                        Icon { anchors.centerIn: parent; text: button.modelData; size: 20; color: button.index === 0 ? Theme.primaryText : Theme.text }
+                    }
+                }
+            }
+            Rectangle {
+                width: 236; height: 6; radius: 3
+                color: Theme.containerHigh
+                Rectangle { width: 150; height: 6; radius: 3; color: Theme.primary }
+            }
+        }
+    }
 }

@@ -7,8 +7,7 @@ import qs.components.settings
 // the settings themselves, so the preview follows every change on the page below it.
 ClippingRectangle {
     id: frame
-    property string page               // label of the open page (pages.js)
-    property alias dim: shade.color    // laid over the wallpaper
+    property string page   // label of the open page (pages.js)
     property alias wallpaper: wall
     radius: SLook.cardRadius
     color: Theme.container
@@ -25,5 +24,4 @@ ClippingRectangle {
         asynchronous: true
         retainWhileLoading: true
     }
-    Rectangle { id: shade; anchors.fill: parent; color: "transparent" }
 }

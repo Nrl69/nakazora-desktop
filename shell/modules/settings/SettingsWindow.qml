@@ -136,6 +136,7 @@ FloatingWindow {
     // raw box text (trimming it here would eat the space while you type a second word); the words are SettingsSearch's
     property string search: ""
     readonly property bool searching: SettingsSearch.active
+    property var configBinds: null   // what SearchResults read from the Hyprland settings, null before the first search
     onSearchChanged: {
         SettingsSearch.query = search;
         flick.contentY = 0;

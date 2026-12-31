@@ -8,7 +8,6 @@ import qs.services
 // The whole desktop, small: the widgets at the top right and the dock at the bottom.
 Preview {
     id: pre
-    readonly property bool dockPage: page === "Dock"
     HoverHandler { id: over }
 
     component Card: Rectangle {

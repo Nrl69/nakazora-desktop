@@ -12,10 +12,11 @@ import "../../island"
 Item {
     id: mini
     property bool open: false
+    property bool always: false   // shows the bar even when it is set to Off
     property size card: Qt.size(460, 76)
     default property alias content: inside.data
     readonly property bool notch: Config.s.barMode !== "island"
-    readonly property bool away: Config.s.barMode === "off" && !open
+    readonly property bool away: Config.s.barMode === "off" && !open && !always
     property real shown: away ? 0 : 1
     Behavior on shown { Anim { spring: false } }
 

@@ -195,7 +195,7 @@
     {
      "id": "decoration:windows",
      "label": "Windows",
-     "more": "opacity in full screen, other dimming",
+     "more": "opacity, other dimming",
      "options": [
       {
        "key": "decoration:rounding",
@@ -216,7 +216,6 @@
        "default": 1.0,
        "min": 0,
        "max": 1,
-       "common": true,
        "keywords": "windows"
       },
       {
@@ -226,8 +225,7 @@
        "type": "float",
        "default": 1.0,
        "min": 0,
-       "max": 1,
-       "common": true
+       "max": 1
       },
       {
        "key": "decoration:dim_inactive",
