@@ -2214,11 +2214,14 @@ bool DirModel::before(const Entry &x, const Entry &y) const
 
 int DirModel::rowFor(const Entry *e) const
 {
-    int lo = 0, hi = int(m_view.size());
+    // an entry gets its sort keys when it is first shown: one that is hidden or filtered out may have none, or none
+    // for the present order, and can't be compared
+    const auto comparable = [this](const Entry &x) { return x.nameKey && (m_sortKey != SortType || x.typeKey); };
+    int lo = 0, hi = comparable(*e) ? int(m_view.size()) : 0;
     while (lo < hi) {
         const int mid = (lo + hi) / 2;
         const Entry *m = entryAt(mid);
-        if (m && before(*m, *e))
+        if (m && comparable(*m) && before(*m, *e))
             lo = mid + 1;
         else
             hi = mid;

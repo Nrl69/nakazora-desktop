@@ -2725,6 +2725,66 @@ private Q_SLOTS:
         QVERIFY(dir.canForward());
     }
 
+    // Files the list leaves out (hidden ones, and what the save window's type filter leaves out) change as often as
+    // the others: a browser writes its unfinished download beside them. They are no rows, so nothing moves.
+    void changesToFilesNotShown_data()
+    {
+        QTest::addColumn<int>("sortKey");
+        QTest::newRow("by name") << int(DirModel::SortName);
+        QTest::newRow("by date") << int(DirModel::SortDate);
+        QTest::newRow("by size") << int(DirModel::SortSize);
+        QTest::newRow("by type") << int(DirModel::SortType);
+    }
+    void changesToFilesNotShown()
+    {
+        QFETCH(int, sortKey);
+        const QString d = QStringLiteral("unseen%1").arg(sortKey);
+        for (const char *n : {"a.txt", "b.txt", "c.txt", "download.zip.part", ".state", ".zz"})
+            write(path(d + QLatin1Char('/') + QLatin1String(n)), "x");
+        for (const char *n : {"a.txt", "b.txt", "c.txt", "download.zip.part", ".state", ".zz"}) { // no date tells them apart
+            QFile f(path(d + QLatin1Char('/') + QLatin1String(n)));
+            QVERIFY(f.open(QIODevice::ReadWrite));
+            QVERIFY(f.setFileTime(QDateTime(QDate(2026, 1, 2), QTime(3, 4)), QFileDevice::FileModificationTime));
+        }
+        DirModel dir;
+        dir.setSortKey(sortKey);
+        dir.setTypeFilter({QStringLiteral("*.txt")}, {});
+        dir.open(url(d));
+        QTRY_COMPARE(dir.rowCount(), 3);
+        QTest::qWait(500); // the folder watch is set up just after the listing
+        const auto shown = [&] {
+            QStringList l;
+            for (int r = 0; r < dir.rowCount(); ++r)
+                l << dir.data(dir.index(r), DirModel::NameRole).toString();
+            l.sort();
+            return l.join(QLatin1Char(' '));
+        };
+        const auto rights = [&](const char *n) { // a change that leaves size and date as they are
+            return QFile::setPermissions(path(d + QLatin1Char('/') + QLatin1String(n)), QFile::ReadOwner | QFile::WriteOwner);
+        };
+        QVERIFY(rights("download.zip.part"));
+        QVERIFY(rights(".state"));
+        QTest::qWait(700);
+        QCOMPARE(shown(), QStringLiteral("a.txt b.txt c.txt"));
+        write(path(d + QStringLiteral("/download.zip.part")), "much more of it");
+        write(path(d + QStringLiteral("/.state")), "more");
+        QTest::qWait(700);
+        QCOMPARE(shown(), QStringLiteral("a.txt b.txt c.txt"));
+        // one goes away, one gets a name that is shown, and one that is shown gets a name that isn't
+        QVERIFY(QFile::remove(path(d + QStringLiteral("/.zz"))));
+        QVERIFY(QFile::rename(path(d + QStringLiteral("/download.zip.part")), path(d + QStringLiteral("/download.txt"))));
+        QVERIFY(QFile::rename(path(d + QStringLiteral("/b.txt")), path(d + QStringLiteral("/.b.txt"))));
+        QTRY_COMPARE(shown(), QStringLiteral("a.txt c.txt download.txt"));
+        // sorted another way since the file was last shown
+        dir.setTypeFilter({}, {});
+        dir.setTypeFilter({QStringLiteral("*.txt")}, {});
+        dir.setSortKey(sortKey == DirModel::SortType ? DirModel::SortName : DirModel::SortType);
+        write(path(d + QStringLiteral("/.b.txt")), "changed");
+        write(path(d + QStringLiteral("/new.part")), "new");
+        QTest::qWait(700);
+        QCOMPARE(shown(), QStringLiteral("a.txt c.txt download.txt"));
+    }
+
     void dirModelFollowsChangesOnDisk()
     {
         QDir().mkpath(path("live"));
