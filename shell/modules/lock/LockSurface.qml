@@ -49,12 +49,20 @@ Item {
         id: bg
         anchors.fill: parent
         source: root.shot
+        property bool replaced: false   // no still: the wallpaper itself
         // decoded at half size: it is only shown blurred (saves ~3/4 of its memory)
         sourceSize: Qt.size(Math.round(width / 2), Math.round(height / 2))
         cache: false
         fillMode: Image.PreserveAspectCrop
         visible: false
-        onStatusChanged: if (status === Image.Error) source = Wallpapers.shown
+        onStatusChanged: {
+            if (status !== Image.Error)
+                return;
+            if (replaced)
+                Wallpapers.unreadable = Wallpapers.current;
+            replaced = true;
+            source = Wallpapers.shown;
+        }
     }
     MultiEffect {
         anchors.fill: parent

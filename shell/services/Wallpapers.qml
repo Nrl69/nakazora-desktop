@@ -49,6 +49,7 @@ Singleton {
     // The wallpaper in use for an Image. Qt can't read every picture (WebP needs qt6-imageformats): whoever finds that
     // out sets `unreadable` to its path, and this becomes the small copy made for the picker.
     property string unreadable: ""
+    onCurrentChanged: unreadable = ""   // it may be readable the next time
     readonly property string shown: root.url(current !== unreadable ? current : list.find(w => w.path === current)?.thumb ?? "")
 
     function set(path: string): void {
@@ -73,8 +74,7 @@ Singleton {
     }
     function look(): void {
         rescan();
-        if (!watch.running)
-            watch.running = true;
+        rewatch();
     }
 
     Component.onCompleted: if (Config.ready) root.refresh()
@@ -82,12 +82,7 @@ Singleton {
         target: Config
         function onReadyChanged(): void { root.refresh(); }
     }
-    onFolderChanged: {
-        if (!Config.ready)
-            return;
-        rewatch();
-        refresh();
-    }
+    onFolderChanged: if (Config.ready) root.refresh()
 
     Process {
         id: make
