@@ -105,35 +105,35 @@ ShellRoot {
         interval: 800
         onTriggered: root.widgetsPause = false
     }
-    Connections {
-        target: Game
-        function onRunningChanged() {
-            if (Game.running)
-                widgetsGc.restart();
-        }
-    }
-    Timer {
-        id: widgetsGc
-        interval: 1500
-        onTriggered: gc()
-    }
     Center {}
     Lock {}
     Snip {}
     Clip {}
-    // the Settings window stays loaded for its closing animation; then its memory is freed
+    // What a closed panel or window leaves behind is JavaScript memory, which is only freed when more of it is
+    // needed. So it is freed a moment after something closed, when nothing moves any more.
     Connections {
         target: Panels
-        function onSettingsAliveChanged() {
-            if (!Panels.settingsAlive)
-                settingsGc.restart();
-        }
+        function onOpenChanged() { root.tidyLater(); }
+        function onSettingsAliveChanged() { root.tidyLater(); }
+    }
+    Connections {
+        target: Game
+        // the widgets are unloaded
+        function onRunningChanged() { root.tidyLater(); }
+    }
+    readonly property bool showing: Panels.open !== "" || Panels.settingsAlive
+    function tidyLater(): void {
+        if (root.showing)
+            tidy.stop();
+        else
+            tidy.restart();
     }
     Timer {
-        id: settingsGc
+        id: tidy
         interval: 1500
         onTriggered: gc()
     }
+    // the Settings window stays loaded for its closing animation
     LazyLoader {
         active: Panels.settingsAlive
         SettingsWindow {}
