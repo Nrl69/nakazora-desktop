@@ -65,7 +65,7 @@ Three apps made for this desktop. **Files** has tabs, archives and a recycle bin
 
 ### Settings
 
-From wallpaper and colours to monitors, animations and what happens when you walk away.
+From wallpaper and colours to monitors, animations and what happens when you walk away. A small preview shows what a change does, and the search finds everything by name.
 
 ![The settings window](docs/pictures/settings.webp)
 

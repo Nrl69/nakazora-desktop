@@ -53,7 +53,7 @@ shell/
   Config.qml             every setting of the shell with its default
   Theme.qml              colours, corners, fonts; use Theme.text, never a fixed colour
   components/            building blocks: buttons, sliders, text, icons
-    settings/            the ones for the Settings window
+    settings/            the ones for the Settings window; SLook.qml has its colours and sizes
   services/              one file per topic, no windows: sound, network, notifications, game mode...
   modules/
     island/              the bar at the top and everything it grows into, one file per panel
@@ -62,10 +62,13 @@ shell/
     settings/            the Settings window
       pages.js           list of all pages; a new page is one line here and one file
       pages/             the shell's own settings
+      controls/          the rows and columns pages are made of
+      preview/           the small live picture at the top of some pages
       hypr/              Hyprland's settings: monitors, shortcuts, animations, window rules...
     clip/  snip/  lock/  clipboard history, screenshots, lock screen
   scripts/               small helpers the shell starts
-  data/                  Hyprland's options with their descriptions, for the Settings window
+  data/                  Hyprland's options with their descriptions, for the Settings window; the ones marked
+                         `common` show at once, the others under "More"
 ```
 
 Some common jobs:
@@ -74,7 +77,7 @@ Some common jobs:
 |---|---|
 | add a shortcut or change its default keys | `hypr/hyprland/keybinds.lua`; its name is what Settings lists and saves other keys under, so keep names as they are |
 | change the look of windows | `hypr/hyprland/decoration.lua` and `animations.lua` |
-| add a setting | a property in `Config.qml`, then a row on a page in `modules/settings/pages/` |
+| add a setting | a property in `Config.qml`, then a row on a page in `modules/settings/pages/`. If few people need it, put it into the page's `More` |
 | add a panel to the island | a file in `modules/island/`, then its name in `Island.qml` and `services/Panels.qml` |
 | add a desktop widget | a file in `modules/desktop/`, then `Widgets.qml` |
 | add a colour scheme | a file in `assets/schemes/` |

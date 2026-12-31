@@ -63,7 +63,7 @@ Item {
             zoom = "days";   // a reminder is for a day: back to the month
     }
     // editing an existing reminder (its id), or 0 for a new one; the weekdays it repeats on (0 = Sunday,
-    // [] = once); and, in 12-hour mode (Settings → Clock & Date), whether a bare time like "7:30" is pm
+    // [] = once); and, in 12-hour mode (Settings → Desktop → Clock), whether a bare time like "7:30" is pm
     property real editId: 0
     property var repeatDays: []
     property bool pm: new Date().getHours() >= 12
@@ -198,7 +198,7 @@ Item {
         }
         return n > 0 ? "In " + s : s + " ago";
     }
-    // grid of 42 days starting on the chosen first day of the week (Settings → Clock & Date)
+    // grid of 42 days starting on the chosen first day of the week (Settings → Desktop → Clock)
     readonly property var days: {
         const first = new Date(year, month, 1);
         const start = (first.getDay() - Clock.weekStart + 7) % 7;

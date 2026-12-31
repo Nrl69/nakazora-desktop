@@ -3,7 +3,7 @@ import QtQuick
 import Quickshell
 import qs
 
-// Every time/date format the shell shows, built from Settings → Island → Clock & date.
+// Every time/date format the shell shows, built from Settings → Desktop → Clock.
 Singleton {
     id: root
     readonly property var c: Config.s

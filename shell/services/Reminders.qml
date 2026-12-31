@@ -54,7 +54,7 @@ Singleton {
         const [hh, mm] = (r.time || "09:00").split(":").map(Number);
         return new Date(y, m - 1, d, hh || 0, mm || 0);
     }
-    // its time as the clock shows it (12- or 24-hour, Settings → Clock & Date)
+    // its time as the clock shows it (12- or 24-hour, Settings → Desktop → Clock)
     function timeText(r: var): string {
         return Qt.formatDateTime(dueOf(r), Clock.shortFormat);
     }
