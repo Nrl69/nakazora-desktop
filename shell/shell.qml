@@ -110,18 +110,14 @@ ShellRoot {
     Snip {}
     Clip {}
     // What a closed panel or window leaves behind is JavaScript memory, which is only freed when more of it is
-    // needed. So it is freed a moment after something closed, when nothing moves any more.
-    Connections {
-        target: Panels
-        function onOpenChanged() { root.tidyLater(); }
-        function onSettingsAliveChanged() { root.tidyLater(); }
-    }
+    // needed. So it is freed a moment after the last one closed, when nothing moves any more.
+    readonly property bool showing: Panels.open !== "" || Panels.settingsAlive || Panels.locked || Clipboard.open
+    onShowingChanged: tidyLater()
     Connections {
         target: Game
         // the widgets are unloaded
         function onRunningChanged() { root.tidyLater(); }
     }
-    readonly property bool showing: Panels.open !== "" || Panels.settingsAlive
     function tidyLater(): void {
         if (root.showing)
             tidy.stop();
