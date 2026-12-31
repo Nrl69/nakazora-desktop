@@ -214,9 +214,9 @@ void Places::refresh()
                      QStringLiteral("trash"), QStringLiteral("Quick access"), {}, true, false, -1, {}});
 
     // the page with every drive and how full it is (Browser shows it instead of a folder)
-    m_places.append({tr("This PC"), QStringLiteral("computer"), QUrl(QStringLiteral("thispc:/")), QStringLiteral("pc"), QStringLiteral("This PC"), {}, true, false, -1, {}});
+    m_places.append({tr("Your PC"), QStringLiteral("computer"), QUrl(QStringLiteral("thispc:/")), QStringLiteral("pc"), QStringLiteral("Your PC"), {}, true, false, -1, {}});
     {
-        Place root{tr("Root"), QStringLiteral("drive-harddisk"), QUrl::fromLocalFile(QStringLiteral("/")), QStringLiteral("place"), QStringLiteral("This PC"), {}, true, false, -1, {}};
+        Place root{tr("Root"), QStringLiteral("drive-harddisk"), QUrl::fromLocalFile(QStringLiteral("/")), QStringLiteral("place"), QStringLiteral("Your PC"), {}, true, false, -1, {}};
         const QStorageInfo si(QStringLiteral("/"));
         if (si.isValid() && si.bytesTotal() > 0) {
             root.used = 1.0 - double(si.bytesAvailable()) / double(si.bytesTotal());
@@ -262,7 +262,7 @@ void Places::refresh()
         p.name = dev.description();
         p.icon = dev.icon().isEmpty() ? QStringLiteral("drive-harddisk") : dev.icon();
         p.kind = QStringLiteral("device");
-        p.group = QStringLiteral("This PC");
+        p.group = QStringLiteral("Your PC");
         p.udi = dev.udi();
         p.mounted = acc->isAccessible();
         const Solid::Device drive = dev.parent();

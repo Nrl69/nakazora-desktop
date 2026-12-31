@@ -1,7 +1,6 @@
 #include "paintedview.h"
 
 #include "dirmodel.h"
-#include "iconprovider.h"
 #include "tags.h"
 
 #include <QFontMetricsF>
@@ -39,51 +38,6 @@ QString Paint::duration(double seconds)
     const int t = qRound(seconds), h = t / 3600, m = (t % 3600) / 60, s = t % 60;
     return h > 0 ? QStringLiteral("%1:%2:%3").arg(h).arg(m, 2, 10, QLatin1Char('0')).arg(s, 2, 10, QLatin1Char('0'))
                  : QStringLiteral("%1:%2").arg(m).arg(s, 2, 10, QLatin1Char('0'));
-}
-
-void Paint::drawFolder(QPainter *p, const QRectF &f, const QList<Card> &cards)
-{
-    const qreal w = f.width(), h = f.height();
-    if (p->opacity() < 1) {
-        // the parts lie over each other and would show through, each faded for itself: painted whole, then faded as one
-        const qreal scale = p->device()->devicePixelRatio();
-        const QRect area = p->transform().mapRect(f.adjusted(-w * 0.1, -h * 0.1, w * 0.1, h * 0.1)).toAlignedRect();
-        QImage whole((QSizeF(area.size()) * scale).toSize(), QImage::Format_ARGB32_Premultiplied);
-        whole.setDevicePixelRatio(scale);
-        whole.fill(Qt::transparent);
-        QPainter in(&whole);
-        in.setTransform(p->transform() * QTransform::fromTranslate(-area.x(), -area.y()));
-        drawFolder(&in, f, cards);
-        in.end();
-        p->save();
-        p->resetTransform();
-        p->drawImage(area.topLeft(), whole);
-        p->restore();
-        return;
-    }
-    p->setRenderHint(QPainter::Antialiasing, true);
-    p->setPen(Qt::NoPen);
-    p->setBrush(kFolderBack);
-    p->drawRoundedRect(QRectF(f.x(), f.y(), w * 0.42, h * 0.2), w * 0.06, w * 0.06);
-    p->drawRoundedRect(QRectF(f.x(), f.y() + h * 0.1, w, h * 0.9), w * 0.07, w * 0.07);
-    for (const Card &c : cards) {
-        p->save();
-        p->translate(c.rect.center());
-        p->rotate(c.rotation);
-        const QRectF r(-c.rect.width() / 2, -c.rect.height() / 2, c.rect.width(), c.rect.height());
-        p->setBrush(kCardEdge);
-        p->drawRoundedRect(r, 3, 3);
-        p->setBrush(kCardBack);
-        p->drawRect(r.adjusted(2, 2, -2, -2));
-        if (!c.image.isNull()) {
-            p->setRenderHint(QPainter::SmoothPixmapTransform, c.rotation != 0);
-            p->drawImage(r.topLeft() + QPointF(2, 2), c.image);
-        }
-        p->restore();
-    }
-    p->setBrush(kFolderFront);
-    p->drawRoundedRect(QRectF(f.x(), f.y() + h * 0.62, w, h * 0.38), w * 0.06, w * 0.06);
-    p->setRenderHint(QPainter::Antialiasing, false);
 }
 
 void Paint::drawBack(QPainter *p, const QRectF &rect, qreal radius, Back back, bool ring, bool drop)
@@ -375,26 +329,31 @@ const PaintedView::Item &PaintedView::item(int row)
     return *m_items.insert(row, d);
 }
 
-const QImage &PaintedView::icon(const QString &name, int px)
+qreal PaintedView::scale() const { return window() ? window()->effectiveDevicePixelRatio() : 1; }
+
+const QImage &PaintedView::icon(const Item &item, int px)
 {
-    const QString key = name + QLatin1Char('?') + QString::number(px);
+    const QString label = Art::label(item.name), key = item.iconName + QLatin1Char('?') + label + QLatin1Char('?') + QString::number(px) + QLatin1Char('?') + QString::number(scale());
     if (auto it = m_icons.constFind(key); it != m_icons.constEnd())
         return *it;
-    m_iconsWanted.insert(key);
-    static const QImage none;
-    return none;
+    return *m_icons.insert(key, Art::file(item.iconName, label, px, scale()));
+}
+
+QImage PaintedView::folder(const QSizeF &size, const QList<Paint::Card> &cards)
+{
+    QString key = QString::number(size.width()) + QLatin1Char('x') + QString::number(size.height()) + QLatin1Char('@') + QString::number(scale());
+    for (const Paint::Card &c : cards) // a picture that arrives or changes makes another folder of it
+        key += QLatin1Char('/') + QString::number(c.image.cacheKey());
+    Folder &f = m_folders[key];
+    if (f.image.isNull())
+        f.image = Art::folder(size, cards, scale());
+    f.frame = m_frameNumber;
+    return f.image;
 }
 
 void PaintedView::afterFrame()
 {
     m_afterFrameQueued = false;
-    if (m_iconsWanted.isEmpty())
-        return;
-    static IconProvider provider;
-    for (const QString &key : std::as_const(m_iconsWanted))
-        m_icons.insert(key, provider.requestPixmap(key + QLatin1String("&e6e7ea"), nullptr, QSize()).toImage().convertToFormat(QImage::Format_ARGB32_Premultiplied));
-    m_iconsWanted.clear();
-    update();
 }
 
 QFont PaintedView::textFont(int px)
@@ -426,7 +385,16 @@ QSGNode *PaintedView::updatePaintNode(QSGNode *old, UpdatePaintNodeData *)
     if (!node)
         node = new FrameNode(window());
     m_thumbs.newFrame();
+    ++m_frameNumber;
+    if (m_icons.size() > 256) // a folder with that many kinds of files: its icons are painted again
+        m_icons.clear();
     node->frame = m_model ? buildFrame() : nullptr;
+    // folders that scrolled away are kept for the way back, but only a few megabytes of them
+    qsizetype bytes = 0;
+    for (const Folder &f : std::as_const(m_folders))
+        bytes += f.image.sizeInBytes();
+    if (bytes > 6 * 1024 * 1024)
+        m_folders.removeIf([this](const auto &f) { return f->frame != m_frameNumber; });
     node->size = size();
     node->markDirty(QSGNode::DirtyMaterial);
     if (!m_afterFrameQueued.exchange(true))

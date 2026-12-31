@@ -29,6 +29,8 @@ public:
 
     // the picture, or null while there is none yet (it is fetched; `ready` says when to draw again)
     const QImage *get(const Key &key);
+    // it was fetched and there is none: nothing more will come
+    bool hasNone(const Key &key) const { return m_failed.contains(key); }
     void newFrame();
 
     // KIO (6.33) hands out a cached thumbnail however small it is and then makes no better one: a stale tiny

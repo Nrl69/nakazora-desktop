@@ -36,6 +36,8 @@ add_library(starfiles_core STATIC
     src/archiveeditjob.cpp src/unfinished.cpp src/filejob.cpp
     src/nameindex.cpp
     src/iconprovider.cpp
+    src/art.cpp
+    src/clockstyle.cpp
     src/appservice.cpp
     src/portal.cpp
     src/durations.cpp
@@ -53,6 +55,8 @@ target_link_libraries(starfiles_core PUBLIC
     Qt6::Core Qt6::Gui Qt6::Quick Qt6::DBus Qt6::Concurrent
     KF6::KIOCore KF6::KIOGui KF6::KIOWidgets KF6::Solid KF6::Service)
 set_target_properties(starfiles_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
+# the line icons (Tabler Icons, MIT: assets/LICENSE-tabler-icons.txt), cut down to the ones art.cpp names
+qt_add_resources(starfiles_core art PREFIX /art BASE assets FILES assets/line-icons.ttf)
 
 qt_add_executable(starfiles src/main.cpp)
 set_source_files_properties(qml/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)

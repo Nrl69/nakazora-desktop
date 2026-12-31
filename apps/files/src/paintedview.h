@@ -1,5 +1,6 @@
 #pragma once
 
+#include "art.h"
 #include "thumbstore.h"
 
 #include <QAbstractItemModel>
@@ -21,8 +22,8 @@ class QPainter;
 namespace Paint {
 inline const QColor kText(0xe6, 0xe7, 0xea), kTextDim(0x9a, 0x9c, 0xa3), kTextFaint(0x6f, 0x71, 0x78), kTextOnSelection(0xd2, 0xd3, 0xd8);
 inline const QColor kSelection(0x45, 0x46, 0x4c), kSelectionLine(0x66, 0x67, 0x6e), kHover(255, 255, 255, 18), kAccent(0xff, 0xff, 0xff);
-inline const QColor kDropFill(255, 255, 255, 46), kFolderBack(0xc8, 0x95, 0x31), kFolderFront(0xe8, 0xb1, 0x4a);
-inline const QColor kCardBack(0x2a, 0x2b, 0x30), kCardEdge(0xf2, 0xf2, 0xf0), kThumbEdge(255, 255, 255, 56), kBadge(0, 0, 0, 184);
+inline const QColor kDropFill(255, 255, 255, 46);
+inline const QColor kCardBack(0x2a, 0x2b, 0x30), kThumbEdge(255, 255, 255, 56), kBadge(0, 0, 0, 184);
 
 // 3725 -> "1:02:05", 205 -> "3:25" (as Theme.formatDuration)
 QString duration(double seconds);
@@ -30,14 +31,8 @@ QString duration(double seconds);
 void drawTags(QPainter *p, const QPointF &at, const QList<QColor> &colours, qreal size = 9);
 qreal tagsWidth(int count, qreal size = 9);
 
-// one picture card inside a folder
-struct Card {
-    QRectF rect;
-    qreal rotation = 0;
-    QImage image;
-};
-// a folder with its picture cards tucked behind a low front flap
-void drawFolder(QPainter *p, const QRectF &rect, const QList<Card> &cards = {});
+using Art::Card;
+using Art::drawFolder;
 // the rounded background of a tile or row: selected, hovered, with the keyboard's outline, or lit as a drop target
 // the small arrow that marks a link (shortcut), its lower left corner at `at`
 void drawLink(QPainter *p, const QPointF &at, qreal size = 14);
@@ -148,9 +143,12 @@ protected:
     int renameRow() const { return m_rename; }
     bool focused() const { return m_focused; }
     ThumbStore &thumbs() { return m_thumbs; }
-    // a theme icon as the rest of the app shows it (dark glyphs lightened), kept per name and size.
-    // Null the first time one is asked for: it is loaded after the frame, which is then drawn again.
-    const QImage &icon(const QString &name, int px);
+    // the sheet for a file's kind, with its ending on it; kept per kind, ending and size
+    const QImage &icon(const Item &item, int px);
+    // a folder with these cards (their places counted from its top left corner), painted once and kept while it is
+    // in view. It is drawn with its margin: at Art::folderMargin() above and left of the folder's place.
+    QImage folder(const QSizeF &size, const QList<Paint::Card> &cards = {});
+    qreal scale() const;
     static QFont textFont(int px);
     static QStaticText staticText(const QString &text, const QFont &font);
 
@@ -196,7 +194,12 @@ private:
     QHash<QString, QImage> m_icons;
     QSet<QString> m_cut;
     ThumbStore m_thumbs;
-    QSet<QString> m_iconsWanted;
+    struct Folder {
+        QImage image;
+        quint64 frame = 0; // the last one it was in
+    };
+    QHash<QString, Folder> m_folders;
+    quint64 m_frameNumber = 0;
     std::atomic_bool m_afterFrameQueued = false;
     QTimer m_still;
     qreal m_y = 0;

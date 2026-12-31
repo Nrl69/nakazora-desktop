@@ -34,9 +34,9 @@ Item {
     function widthOf(c) { const w = over[c[0]]; return w > 0 ? w : c[2] }
     readonly property var cols: baseCols.map(c => [c[0], c[1], widthOf(c), c[3]])
     readonly property var baseCols: Dir.deepSearch
-        ? [["origin", qsTr("Folder"), 200, -1], ["modified", qsTr("Date modified"), 150, 1], ["size", qsTr("Size"), 90, 2]]
+        ? [["origin", qsTr("Folder"), 200, -1], ["modified", qsTr("Date modified"), 160, 1], ["size", qsTr("Size"), 90, 2]]
         : Dir.isTrash
-        ? [["origin", qsTr("Original location"), 230, -1], ["deleted", qsTr("Date deleted"), 150, -1], ["size", qsTr("Size"), 90, 2]]
+        ? [["origin", qsTr("Original location"), 230, -1], ["deleted", qsTr("Date deleted"), 160, -1], ["size", qsTr("Size"), 90, 2]]
         : (Dir.wantLengths
             ? [["modified", qsTr("Date modified"), 160, 1], ["type", qsTr("Type"), 140, 3], ["length", qsTr("Length"), 80, 4], ["size", qsTr("Size"), 90, 2]]
             : [["modified", qsTr("Date modified"), 160, 1], ["type", qsTr("Type"), 150, 3], ["size", qsTr("Size"), 90, 2]])

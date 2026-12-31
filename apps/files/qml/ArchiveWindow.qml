@@ -563,7 +563,7 @@ Window {
                     // where the icon and name end: a press past it starts a selection rectangle, not a drag
                     readonly property real nameEnd: nameText.x + Math.min(nameText.contentWidth, nameText.width) + 6
                     color: aw.sel[index] ? Theme.selection : (mouse.hoverRow === index ? Theme.hover : "transparent")
-                    Icon { x: 10; anchors.verticalCenter: parent.verticalCenter; name: row.icon; px: 22; tint: "" }
+                    Icon { x: 10; anchors.verticalCenter: parent.verticalCenter; name: row.icon + "@" + Src.ending(row.name); px: 24 }
                     Text {
                         id: nameText
                         x: 42

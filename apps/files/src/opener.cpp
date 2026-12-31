@@ -1,4 +1,5 @@
 #include "opener.h"
+#include "clockstyle.h"
 #include "dirwatch.h"
 #include "filejob.h"
 #include "trashbin.h"
@@ -2058,7 +2059,7 @@ QVariantMap Opener::archiveInfo(const QString &archivePath) const
             {QStringLiteral("packed"), loc.formattedDataSize(facts.size, 1, QLocale::DataSizeTraditionalFormat)},
             // how much smaller the archive is than what it holds
             {QStringLiteral("ratio"), bytes > facts.size ? tr("%1 % of the full size").arg(loc.toString(double(facts.size) * 100.0 / double(bytes), 'f', 1)) : QString()},
-            {QStringLiteral("modified"), loc.toString(facts.changed, QLocale::ShortFormat)},
+            {QStringLiteral("modified"), facts.changed.toString(ClockStyle::instance()->dateTime())},
             {QStringLiteral("where"), QFileInfo(archivePath).absolutePath()},
             {QStringLiteral("locked"), m_arcPw.contains(archivePath)},
             {QStringLiteral("editable"), why.isEmpty()},

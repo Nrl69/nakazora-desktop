@@ -20,11 +20,8 @@ struct Tile {
     QPointF pictureAt;
     qreal pictureOpacity = 1;
     bool outlined = false;
-    bool folder = false;
     bool link = false;
     QPointF linkAt;
-    QRectF folderRect;
-    QList<Paint::Card> cards;
     QStaticText badge;          // a video's or song's length, on its thumbnail
     QStaticText name[2], origin;
     QPointF nameAt[2], originAt;
@@ -48,8 +45,6 @@ public:
             drawBack(p, t.cell.adjusted(3, 3, -3, -3), 9, t.back, t.ring, t.drop);
             const qreal base = p->opacity();
             p->setOpacity(base * t.opacity);
-            if (t.folder)
-                drawFolder(p, t.folderRect, t.cards);
             if (!t.picture.isNull()) {
                 p->setOpacity(base * t.opacity * t.pictureOpacity);
                 p->drawImage(t.pictureAt, t.picture);
@@ -326,25 +321,27 @@ std::unique_ptr<PaintedView::Frame> PaintedGrid::buildFrame()
         const QRectF art(x + (cw - m_icon) / 2, y + 10, m_icon, ah);
 
         if (d.isDir) {
-            t.folder = true;
-            t.folderRect = art;
             const QVariant known = m_previews ? m_previews->peek(d.url) : QVariant(QVariantList());
             m_foldersShown.append(d.url);
             const QVariantList urls = known.toList();
             const int cards = qMin(3, int(urls.size()));
             // one card sits in the middle, two fan out, three fan out with the middle one in front (drawn last)
-            static const qreal turn[4][3] = {{}, {0}, {-7, 6}, {-8, 8, 0}};
-            static const qreal left[4][3] = {{}, {0.15}, {0.07, 0.31}, {0.05, 0.33, 0.19}};
-            const qreal w = art.width(), h = art.height(), cardW = w * (cards == 1 ? 0.7 : 0.62), cardH = cardW * 0.7;
-            const QSize imageBox(qRound(cardW) - 4, qRound(cardH) - 4);
+            static const qreal turn[4][3] = {{}, {0}, {-6, 5}, {-7, 7, 0}};
+            static const QPointF middle[4][3] = {{}, {{0.5, 0.3}}, {{0.35, 0.32}, {0.64, 0.3}}, {{0.32, 0.34}, {0.68, 0.34}, {0.5, 0.285}}};
+            const qreal w = art.width(), h = art.height();
+            const QSize card(qRound(w * (cards == 1 ? 0.72 : 0.58)), qRound(w * (cards == 1 ? 0.47 : 0.42)));
+            QList<Paint::Card> inside;
             for (int i = 0; i < cards; ++i) {
                 Paint::Card c;
-                c.rect = QRectF(art.x() + w * left[cards][i], art.y() + h * (cards == 1 ? 0.12 : (i == 2 ? 0.1 : 0.14)), qRound(cardW), qRound(cardH));
+                c.rect = QRectF(std::round(w * middle[cards][i].x() - card.width() / 2.0), std::round(h * middle[cards][i].y() - card.height() / 2.0), card.width(), card.height());
                 c.rotation = turn[cards][i];
-                if (const QImage *img = thumbs().get({urls.at(i).toUrl(), 0, imageBox, true}))
+                if (const QImage *img = thumbs().get({urls.at(i).toUrl(), 0, card, true}))
                     c.image = *img;
-                t.cards.append(c);
+                inside.append(c);
             }
+            t.picture = folder(art.size(), inside);
+            const qreal margin = Art::folderMargin(w);
+            t.pictureAt = QPointF(std::round(art.x() - margin), std::round(art.y() - margin));
         } else {
             const QImage *thumb = d.thumbable ? thumbs().get({d.url, d.mtime, thumbBox, false}) : nullptr;
             if (thumb) {
@@ -362,18 +359,20 @@ std::unique_ptr<PaintedView::Frame> PaintedGrid::buildFrame()
                         m_arrived.erase(since);
                 }
             } else {
-                t.picture = icon(d.iconName, qRound(m_icon * 0.62));
-                if (d.thumbable) {
+                t.picture = icon(d, qRound(ah));
+                if (d.thumbable && !thumbs().hasNone({d.url, d.mtime, thumbBox, false})) {
                     t.pictureOpacity = 0.55; // its picture is still on the way
                     m_waiting.insert(row);
                 }
             }
-            t.pictureAt = QPointF(std::round(art.center().x() - t.picture.width() / 2.0), std::round(art.center().y() - t.picture.height() / 2.0));
+            const QSizeF size = t.picture.deviceIndependentSize();
+            t.pictureAt = QPointF(std::round(art.center().x() - size.width() / 2), std::round(art.center().y() - size.height() / 2));
         }
 
         if (d.link) {
             t.link = true;
-            t.linkAt = t.folder ? QPointF(t.folderRect.left(), t.folderRect.bottom()) : QPointF(t.pictureAt.x(), t.pictureAt.y() + t.picture.height());
+            const QSizeF size = t.picture.deviceIndependentSize();
+            t.linkAt = d.isDir ? art.bottomLeft() : t.pictureAt + (t.outlined ? QRectF(QPointF(0, 0), size) : Art::sheetRect(size.width())).bottomLeft();
         }
         m_textW = textW;
         if (!d.tags.isEmpty()) {

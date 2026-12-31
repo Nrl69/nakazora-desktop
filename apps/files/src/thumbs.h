@@ -97,4 +97,6 @@ public:
     using QObject::QObject;
     Q_INVOKABLE QString source(const QUrl &url, int size, const QVariant &modified) const;
     Q_INVOKABLE QString icon(const QString &name, int size) const;
+    // the ending an icon is asked for with, "" when none is written on it (Art::label)
+    Q_INVOKABLE QString ending(const QString &fileName) const;
 };

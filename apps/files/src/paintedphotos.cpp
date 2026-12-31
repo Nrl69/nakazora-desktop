@@ -24,8 +24,6 @@ struct Cell {
     qreal opacity = 1;
     QImage image;
     QPointF imageAt;
-    bool folder = false;
-    QRectF folderRect;
     bool link = false;
     QPointF linkAt;
     QStaticText badge, name;
@@ -51,7 +49,7 @@ public:
                 if (c.image.isNull())
                     p->fillRect(c.rect, kCardBack);
                 else {
-                    if (c.image.width() < c.rect.width() - 1 || c.image.height() < c.rect.height() - 1)
+                    if (c.image.deviceIndependentSize().width() < c.rect.width() - 1 || c.image.deviceIndependentSize().height() < c.rect.height() - 1)
                         p->fillRect(c.rect, QColor(0x12, 0x13, 0x16)); // a video of another shape: bars, not a crop
                     p->drawImage(c.imageAt, c.image);
                 }
@@ -87,9 +85,7 @@ public:
             }
             drawBack(p, c.rect.adjusted(2, 2, -2, -2), 8, c.back, c.ring, c.drop);
             p->setOpacity(base * c.opacity);
-            if (c.folder)
-                drawFolder(p, c.folderRect);
-            else if (!c.image.isNull())
+            if (!c.image.isNull())
                 p->drawImage(c.imageAt, c.image);
             if (c.link)
                 drawLink(p, c.linkAt);
@@ -518,9 +514,11 @@ std::unique_ptr<PaintedView::Frame> PaintedPhotos::buildFrame()
                 if (const QImage *img = thumbs().get({d.url, d.mtime, QSize(qRound(c.rect.width()), qRound(c.rect.height())), false}))
                     c.image = *img;
             if (c.image.isNull() && !d.thumbable)
-                c.image = icon(d.iconName, qMin(64, qRound(c.rect.height() * 0.5)));
-            if (!c.image.isNull())
-                c.imageAt = QPointF(std::round(c.rect.center().x() - c.image.width() / 2.0), std::round(c.rect.center().y() - c.image.height() / 2.0));
+                c.image = icon(d, qMin(64, qRound(c.rect.height() * 0.5)));
+            if (!c.image.isNull()) {
+                const QSizeF size = c.image.deviceIndependentSize();
+                c.imageAt = QPointF(std::round(c.rect.center().x() - size.width() / 2), std::round(c.rect.center().y() - size.height() / 2));
+            }
             if (d.length >= 0)
                 c.badge = staticText(duration(d.length), frame->badgeFont);
             c.link = d.link;
@@ -528,11 +526,13 @@ std::unique_ptr<PaintedView::Frame> PaintedPhotos::buildFrame()
         } else {
             const QRectF art(c.rect.x() + (c.rect.width() - 64) / 2, c.rect.y() + 10, 64, 52);
             if (d.isDir) {
-                c.folder = true;
-                c.folderRect = art;
+                const qreal margin = Art::folderMargin(art.width());
+                c.image = folder(art.size());
+                c.imageAt = QPointF(std::round(art.x() - margin), std::round(art.y() - margin));
             } else {
-                c.image = icon(d.iconName, 48);
-                c.imageAt = QPointF(std::round(art.center().x() - c.image.width() / 2.0), std::round(art.center().y() - c.image.height() / 2.0));
+                c.image = icon(d, 52);
+                const QSizeF size = c.image.deviceIndependentSize();
+                c.imageAt = QPointF(std::round(art.center().x() - size.width() / 2), std::round(art.center().y() - size.height() / 2));
             }
             c.link = d.link;
             c.linkAt = QPointF(art.left(), art.bottom());

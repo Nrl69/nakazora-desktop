@@ -1,5 +1,7 @@
 #include "iconprovider.h"
 
+#include "art.h"
+
 #include <QIcon>
 #include <QImage>
 #include <QPainter>
@@ -41,7 +43,7 @@ QPixmap IconProvider::requestPixmap(const QString &id, QSize *size, const QSize 
 {
     // <name>?<size>  or  <name>?<size>&<hex tint>
     const int q = id.indexOf(QLatin1Char('?'));
-    const QString name = q < 0 ? id : id.left(q);
+    QString name = q < 0 ? id : id.left(q);
     QString rest = q < 0 ? QString() : id.mid(q + 1);
     QString tint;
     bool force = false;
@@ -59,6 +61,27 @@ QPixmap IconProvider::requestPixmap(const QString &id, QSize *size, const QSize 
         px = requestedSize.width();
     if (px <= 0)
         px = 32;
+    // our own icons first: <type>@<ending> is the picture for a file or folder, a plain name with a colour a line icon
+    const auto give = [&](const QImage &img) {
+        if (size)
+            *size = img.size();
+        return QPixmap::fromImage(img);
+    };
+    if (const int at = name.indexOf(QLatin1Char('@')); at >= 0) {
+        const QString type = name.left(at);
+        // Icon.qml asks for twice the size it shows, and on a scaled screen Qt for more than that: drawn for the size
+        // it is seen at, or a small one gets details (a label) nobody can read
+        const int seen = qMax(1, (rest.toInt() > 0 ? rest.toInt() : px) / 2);
+        const qreal scale = qreal(px) / seen;
+        if (Art::isPlace(type) || Art::isTypeName(type) || !QIcon::hasThemeIcon(type)) {
+            QImage img = Art::isPlace(type) ? Art::place(type, seen, scale) : Art::file(type, Art::label(QStringLiteral("x.") + name.mid(at + 1)), seen, scale);
+            img.setDevicePixelRatio(1);
+            return give(img);
+        }
+        name = type; // a program's file carries the program's own icon
+    }
+    if (const char32_t glyph = tint.isEmpty() ? 0 : Art::glyph(name))
+        return give(Art::line(glyph, px, QColor(QStringLiteral("#") + tint)));
     QIcon icon = QIcon::fromTheme(name);
     if (icon.isNull())
         icon = QIcon::fromTheme(QStringLiteral("application-x-generic"));

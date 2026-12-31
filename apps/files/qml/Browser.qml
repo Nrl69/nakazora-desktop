@@ -43,7 +43,7 @@ Item {
     property int filterIndex: 0
     property string settingsCategory: "ui"
     readonly property bool chooser: mode !== ""
-    readonly property string windowTitle: chooser ? qsTr("Nakazora Files — %1").arg(heading) : (pcPage ? qsTr("This PC") : Dir.title) + " — Nakazora Files"
+    readonly property string windowTitle: chooser ? qsTr("Nakazora Files — %1").arg(heading) : (pcPage ? qsTr("Your PC") : Dir.title) + " — Nakazora Files"
 
     // "This PC" (ThisPC.qml) is shown in place of the folder; the folder underneath stays where it was
     property bool pcPage: false
@@ -219,7 +219,7 @@ Item {
     property real fadeFrom: 0
     ListModel { id: tabList; ListElement { tid: 0 } }
     readonly property int tabBarH: chooser ? 0 : 38
-    function tabTitle(i) { return i === tab ? (pcPage ? qsTr("This PC") : Dir.title) : (tabs[i]?.title || "") }
+    function tabTitle(i) { return i === tab ? (pcPage ? qsTr("Your PC") : Dir.title) : (tabs[i]?.title || "") }
     // a tab that hasn't been shown yet is named from its address
     function urlTitle(url) {
         const u = url.toString()
@@ -230,7 +230,7 @@ Item {
     }
     function saveTab() {
         const t = tabs.slice()
-        t[tab] = { id: t[tab].id, state: Dir.saveState(), title: pcPage ? qsTr("This PC") : Dir.title, pc: pcPage,
+        t[tab] = { id: t[tab].id, state: Dir.saveState(), title: pcPage ? qsTr("Your PC") : Dir.title, pc: pcPage,
                    y: view ? view.flick.contentY - view.flick.originY : 0 }
         tabs = t
     }
@@ -294,7 +294,7 @@ Item {
         Dir.open(list[0].url)
         pcPage = list[0].pc
         for (let i = 1; i < list.length; i++)
-            insertTab(i, { url: list[i].url, back: [], forward: [] }, list[i].pc ? qsTr("This PC") : urlTitle(list[i].url), list[i].pc, false)
+            insertTab(i, { url: list[i].url, back: [], forward: [] }, list[i].pc ? qsTr("Your PC") : urlTitle(list[i].url), list[i].pc, false)
         const want = list.findIndex(t => t.want)
         if (want > 0) switchTab(want)
         return true
@@ -1354,7 +1354,7 @@ Item {
                     radius: 8
                     color: Theme.field
                     Icon { x: 10; anchors.verticalCenter: parent.verticalCenter; name: "computer"; px: 16 }
-                    Text { x: 34; anchors.verticalCenter: parent.verticalCenter; text: qsTr("This PC"); color: Theme.text; font.family: Theme.font; font.pixelSize: 13 }
+                    Text { x: 34; anchors.verticalCenter: parent.verticalCenter; text: qsTr("Your PC"); color: Theme.text; font.family: Theme.font; font.pixelSize: 13 }
                     MouseArea { anchors.fill: parent; onClicked: addressBar.startEdit() }
                 }
                 Rectangle {
@@ -1581,7 +1581,7 @@ Item {
                     x: 14
                     anchors.verticalCenter: parent.verticalCenter
                     text: {
-                        if (win.pcPage) return qsTr("This PC")
+                        if (win.pcPage) return qsTr("Your PC")
                         let t = qsTr("%1 items").arg(Dir.count)
                         if (Dir.count === 1) t = qsTr("1 item")
                         if (Dir.searching) t += "   ·   " + (Dir.everywhere ? qsTr("searching everywhere…") : qsTr("searching subfolders…"))

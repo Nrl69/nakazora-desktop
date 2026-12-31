@@ -115,6 +115,8 @@ apps/files/
   src/opener.cpp         opening files, "Open with", properties
   src/portal.cpp         the file dialog of other apps
   src/painted*.cpp       the grid and lists, drawn in one piece to save memory
+  src/art.cpp            the icons: folders, a sheet for each kind of file, line icons
+  src/clockstyle.cpp     times as the desktop's clock writes them, 12 or 24 hours
   src/viewer/            Nakazora View, its editor and the program that saves edits
   qml/                   the windows
 

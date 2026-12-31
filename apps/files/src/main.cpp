@@ -37,6 +37,7 @@
 
 #include "nameindex.h"
 #include "appservice.h"
+#include "clockstyle.h"
 #include "unfinished.h"
 #include "dirmodel.h"
 #include "fileops.h"
@@ -480,6 +481,7 @@ public:
         ctx->setContextProperty(QStringLiteral("FolderPreviews"), m_previews);
         ctx->setContextProperty(QStringLiteral("Tags"), Tags::instance());
         ctx->setContextProperty(QStringLiteral("Src"), m_sources);
+        ctx->setContextProperty(QStringLiteral("ClockStyle"), ClockStyle::instance());
         m_startPath = args.isEmpty() ? QString() : args.first();
 
         // hand freed memory (decoded thumbnails, finished listings) back to the system now and then

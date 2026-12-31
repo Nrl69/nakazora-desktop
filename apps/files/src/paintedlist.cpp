@@ -1,5 +1,7 @@
 #include "paintedlist.h"
 
+#include "clockstyle.h"
+
 #include <QDateTime>
 #include <QFontMetricsF>
 #include <QLocale>
@@ -15,7 +17,7 @@ constexpr qreal kLeft = 12, kGlyphX = kLeft + 8, kGlyph = 24, kNameX = kLeft + 4
 struct Row {
     QRectF rect;
     Back back = NoBack;
-    bool ring = false, drop = false, selected = false, folder = false, link = false;
+    bool ring = false, drop = false, selected = false, link = false;
     qreal opacity = 1;
     QImage picture;
     QPointF pictureAt;
@@ -43,9 +45,7 @@ public:
             drawBack(p, r.rect.adjusted(6, 1, -6, -1), 7, r.back, r.ring, r.drop);
             p->setOpacity(base * r.opacity);
             const qreal y = r.rect.y();
-            if (r.folder)
-                drawFolder(p, QRectF(kGlyphX, y + (r.rect.height() - kGlyph * 0.78) / 2, kGlyph, kGlyph * 0.78));
-            else if (!r.picture.isNull())
+            if (!r.picture.isNull())
                 p->drawImage(r.pictureAt, r.picture);
             if (r.link)
                 drawLink(p, QPointF(kGlyphX - 2, y + r.rect.height() - 3), 11);
@@ -71,6 +71,10 @@ public:
 PaintedList::PaintedList(QQuickItem *parent)
     : PaintedView(parent)
 {
+    connect(ClockStyle::instance(), &ClockStyle::changed, this, [this] {
+        forget(-1, -1);
+        update();
+    });
 }
 
 void PaintedList::setColumns(const QVariantList &columns)
@@ -169,12 +173,15 @@ bool PaintedList::onContent(qreal x, qreal y) const
 QString PaintedList::cellText(Key key, const Item &d) const
 {
     switch (key) {
-    case Modified: return d.mtime > 0 ? QDateTime::fromMSecsSinceEpoch(d.mtime).toString(QStringLiteral("d MMM yyyy, HH:mm")) : QString();
+    case Modified: return d.mtime > 0 ? QDateTime::fromMSecsSinceEpoch(d.mtime).toString(ClockStyle::instance()->dateTime()) : QString();
     case Type: return d.type;
     case Size: return d.size < 0 ? QString() : QLocale().formattedDataSize(d.size, 1, QLocale::DataSizeTraditionalFormat);
     case Length: return d.length >= 0 ? duration(d.length) : QString();
     case Origin: return d.origin;
-    case Deleted: return QString(d.deleted).replace(QLatin1Char('T'), QLatin1Char(' ')).left(16);
+    case Deleted: {
+        const QDateTime when = QDateTime::fromString(d.deleted, Qt::ISODate);
+        return when.isValid() ? when.toString(ClockStyle::instance()->dateTime()) : d.deleted;
+    }
     case Unknown: break;
     }
     return {};
@@ -226,13 +233,18 @@ std::unique_ptr<PaintedView::Frame> PaintedList::buildFrame()
         r.ring = !d.selected && row == currentRow() && focused();
         r.drop = row == dropRow();
         r.opacity = d.cut ? 0.4 : (d.hidden ? 0.55 : 1);
-        r.folder = d.isDir;
         r.link = d.link;
-        if (!d.isDir) {
+        if (d.isDir) {
+            const QSizeF size(kGlyph, std::round(kGlyph * 0.78));
+            const qreal margin = Art::folderMargin(size.width());
+            r.picture = folder(size);
+            r.pictureAt = QPointF(kGlyphX - margin, std::round(r.rect.y() + (kRowH - size.height()) / 2) - margin);
+        } else {
             // pictures show themselves; everything else its kind's icon
             const QImage *thumb = d.thumbable && d.iconName.startsWith(QLatin1String("image")) ? thumbs().get({d.url, d.mtime, thumbBox, true}) : nullptr;
-            r.picture = thumb ? *thumb : icon(d.iconName, 20);
-            r.pictureAt = QPointF(std::round(kGlyphX + (kGlyph - r.picture.width()) / 2.0), std::round(r.rect.y() + (kRowH - r.picture.height()) / 2.0));
+            r.picture = thumb ? *thumb : icon(d, 24);
+            const QSizeF size = r.picture.deviceIndependentSize();
+            r.pictureAt = QPointF(std::round(kGlyphX + (kGlyph - size.width()) / 2), std::round(r.rect.y() + (kRowH - size.height()) / 2));
         }
         if (row != renameRow())
             r.name = texts.name;

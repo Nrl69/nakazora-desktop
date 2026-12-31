@@ -58,7 +58,7 @@ Rectangle {
                 color: drop.containsDrag ? Qt.rgba(1, 1, 1, 0.25) : (item.current ? Theme.press : (area.containsMouse ? Theme.hover : "transparent"))
                 Behavior on color { ColorAnimation { duration: Theme.ms(90) } }
                 Icon {
-                    x: 10; y: 8
+                    x: 10; y: 6
                     name: item.icon
                     px: 18
                     opacity: item.mounted ? 1 : 0.55

@@ -627,14 +627,14 @@ Item {
                         spacing: 3
                         Text { text: qsTr("Already there"); color: Theme.textFaint; font.family: Theme.font; font.pixelSize: 11 }
                         Text { text: root.info.isDir ? qsTr("Folder") : Opener.formatSize(root.info.dstSize); color: Theme.text; font.family: Theme.font; font.pixelSize: 13 }
-                        Text { text: Qt.formatDateTime(root.info.dstDate, "d MMM yyyy, HH:mm"); color: Theme.textDim; font.family: Theme.font; font.pixelSize: 12 }
+                        Text { text: Qt.formatDateTime(root.info.dstDate, ClockStyle.dateTime); color: Theme.textDim; font.family: Theme.font; font.pixelSize: 12 }
                     }
                     Column {
                         width: (parent.parent.width - 44) / 2
                         spacing: 3
                         Text { text: qsTr("Coming in"); color: Theme.textFaint; font.family: Theme.font; font.pixelSize: 11 }
                         Text { text: root.info.srcSize < 0 ? "" : (root.info.srcIsDir ? qsTr("Folder") : Opener.formatSize(root.info.srcSize)); color: Theme.text; font.family: Theme.font; font.pixelSize: 13 }
-                        Text { text: root.info.srcSize < 0 ? "" : Qt.formatDateTime(root.info.srcDate, "d MMM yyyy, HH:mm"); color: Theme.textDim; font.family: Theme.font; font.pixelSize: 12 }
+                        Text { text: root.info.srcSize < 0 ? "" : Qt.formatDateTime(root.info.srcDate, ClockStyle.dateTime); color: Theme.textDim; font.family: Theme.font; font.pixelSize: 12 }
                     }
                 }
             }
@@ -893,7 +893,7 @@ Item {
             Row {
                 spacing: 12
                 width: parent.width
-                Icon { name: root.info.iconName; px: 40 }
+                Icon { name: root.info.iconName ? root.info.iconName + "@" + Src.ending(root.info.name) : ""; px: 40 }
                 Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
                     width: parent.width - 52; height: 34; radius: 8
@@ -930,7 +930,7 @@ Item {
                 Text { text: qsTr("Size"); color: Theme.textFaint; font.family: Theme.font; font.pixelSize: 12 }
                 Text { text: root.sizeText; color: Theme.text; font.family: Theme.font; font.pixelSize: 13 }
                 Text { visible: !root.info.multi; text: qsTr("Modified"); color: Theme.textFaint; font.family: Theme.font; font.pixelSize: 12 }
-                Text { visible: !root.info.multi; text: Qt.formatDateTime(root.info.modified, "d MMM yyyy, HH:mm"); color: Theme.text; font.family: Theme.font; font.pixelSize: 13 }
+                Text { visible: !root.info.multi; text: Qt.formatDateTime(root.info.modified, ClockStyle.dateTime); color: Theme.text; font.family: Theme.font; font.pixelSize: 13 }
                 Text { visible: root.info.owner !== undefined && !root.info.multi; text: qsTr("Owner"); color: Theme.textFaint; font.family: Theme.font; font.pixelSize: 12 }
                 Text { visible: root.info.owner !== undefined && !root.info.multi; text: (root.info.owner ?? "") + " : " + (root.info.group ?? ""); color: Theme.text; font.family: Theme.font; font.pixelSize: 13 }
                 Text { visible: root.info.linkTarget !== undefined; text: qsTr("Links to"); color: Theme.textFaint; font.family: Theme.font; font.pixelSize: 12 }

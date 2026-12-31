@@ -1,4 +1,5 @@
 #include "thumbs.h"
+#include "art.h"
 #include "thumbstore.h"
 #include "dirwatch.h"
 #include <algorithm>
@@ -295,4 +296,9 @@ QString ThumbSources::source(const QUrl &url, int size, const QVariant &modified
 QString ThumbSources::icon(const QString &name, int size) const
 {
     return QStringLiteral("image://icon/%1?%2").arg(name).arg(size);
+}
+
+QString ThumbSources::ending(const QString &fileName) const
+{
+    return Art::label(fileName);
 }

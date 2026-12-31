@@ -103,7 +103,7 @@ Rectangle {
                         visible: group === "Quick access"
                         width: 196
                         height: 48
-                        Icon { x: 12; anchors.verticalCenter: parent.verticalCenter; name: f.icon; px: 28 }
+                        Icon { x: 12; anchors.verticalCenter: parent.verticalCenter; name: f.icon + "@"; px: 32 }
                         Text {
                             x: 52
                             width: parent.width - 62
@@ -133,10 +133,10 @@ Rectangle {
                         required property bool mounted
                         required property real used
                         required property string freeText
-                        visible: group === "This PC" && kind !== "pc"
+                        visible: group === "Your PC" && kind !== "pc"
                         width: 290
                         height: 78
-                        Icon { x: 14; anchors.verticalCenter: parent.verticalCenter; name: d.icon; px: 44; opacity: d.mounted ? 1 : 0.5 }
+                        Icon { x: 14; anchors.verticalCenter: parent.verticalCenter; name: d.icon + "@"; px: 48; opacity: d.mounted ? 1 : 0.5 }
                         Text {
                             x: 72; y: 11
                             width: parent.width - 86
@@ -188,7 +188,7 @@ Rectangle {
                         visible: group === "Remote"
                         width: 290
                         height: 56
-                        Icon { x: 14; anchors.verticalCenter: parent.verticalCenter; name: n.icon; px: 32; opacity: n.mounted ? 1 : 0.5 }
+                        Icon { x: 14; anchors.verticalCenter: parent.verticalCenter; name: n.icon + "@"; px: 36; opacity: n.mounted ? 1 : 0.5 }
                         Text {
                             x: 60
                             width: parent.width - 72

@@ -248,6 +248,7 @@ void ThumbStore::startJob(const KFileItemList &items, const QMultiHash<QUrl, Key
         for (const Key &key : wanted)
             if (m_fetching.remove(key))
                 m_failed.insert(key);
+        Q_EMIT ready(); // also for those: a view shows them differently from the ones on the way
         --m_jobs[share];
         pump();
     });

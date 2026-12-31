@@ -357,7 +357,8 @@ Item {
                 Icon {
                     anchors.centerIn: parent
                     visible: thumb.status !== Image.Ready
-                    name: root.info.iconName ?? ""
+                    // "@": the picture for a file or folder, with the file's ending on it
+                    name: root.info.iconName ? root.info.iconName + "@" + Src.ending(root.info.name) : ""
                     px: 160
                 }
             }
@@ -383,7 +384,7 @@ Item {
                 text: {
                     const parts = [root.info.type ?? ""]
                     if (!root.info.isDir && root.info.size >= 0) parts.push(Opener.formatSize(root.info.size))
-                    if (root.info.modified) parts.push(Qt.formatDateTime(root.info.modified, "d MMM yyyy, HH:mm"))
+                    if (root.info.modified) parts.push(Qt.formatDateTime(root.info.modified, ClockStyle.dateTime))
                     return parts.filter(p => p !== "").join("   ·   ")
                 }
             }
