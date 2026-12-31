@@ -5,7 +5,7 @@ import qs.components.settings
 import qs.services
 
 // The frame of a live preview: a small copy of the wallpaper in use, with the preview's own things on it. They read
-// the settings themselves, so the preview follows every change on the page below it.
+// the settings from Draft, so the preview follows every change on the page below it before it is saved.
 ClippingRectangle {
     id: frame
     property string page   // label of the open page (pages.js)

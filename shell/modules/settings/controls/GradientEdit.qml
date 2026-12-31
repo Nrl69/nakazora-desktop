@@ -10,6 +10,7 @@ import qs.components.settings
 Row {
     id: ge
     property string value
+    property bool savesOnLeave: false
     signal edited(string text)
     spacing: 6
     readonly property var cols: (value.match(/rgba?\([0-9a-fA-F]{6,8}\)|0x[0-9a-fA-F]{8}/g) ?? [])
@@ -60,6 +61,7 @@ Row {
         width: 110
         placeholder: "rrggbbaa"
         mono: true
+        savesOnLeave: ge.savesOnLeave
         onEdited: t => {
             const h = t.replace(/[^0-9a-fA-F]/g, "");
             if (h.length === 6 || h.length === 8) {
@@ -70,5 +72,5 @@ Row {
             visible = false;
         }
     }
-    SField { width: 64; text: ge.angle + "°"; onEdited: t => ge.emit(ge.cols, parseInt(t) || 0) }
+    SField { savesOnLeave: ge.savesOnLeave; width: 64; text: ge.angle + "°"; onEdited: t => ge.emit(ge.cols, parseInt(t) || 0) }
 }

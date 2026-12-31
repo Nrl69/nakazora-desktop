@@ -77,7 +77,7 @@ Some common jobs:
 |---|---|
 | add a shortcut or change its default keys | `hypr/hyprland/keybinds.lua`; its name is what Settings lists and saves other keys under, so keep names as they are |
 | change the look of windows | `hypr/hyprland/decoration.lua` and `animations.lua` |
-| add a setting | a property in `Config.qml`, then a row on a page in `modules/settings/pages/`. If few people need it, put it into the page's `More` |
+| add a setting | a property in `Config.qml`, then a row on a page in `modules/settings/pages/`. If few people need it, put it into the page's `More`. On a page with a preview also add its name to `waits` in `pages.js`, so it waits for Save |
 | add a panel to the island | a file in `modules/island/`, then its name in `Island.qml` and `services/Panels.qml` |
 | add a desktop widget | a file in `modules/desktop/`, then `Widgets.qml` |
 | add a colour scheme | a file in `assets/schemes/` |

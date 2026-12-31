@@ -6,10 +6,9 @@ import qs
 // Every time/date format the shell shows, built from Settings → Desktop → Clock.
 Singleton {
     id: root
-    readonly property var c: Config.s
 
-    // time on the bar (and everywhere else a short time is shown, without seconds outside the bar)
-    function time(withSeconds: bool): string {
+    // `c`: the settings the format is made from, Config.s or the unsaved ones of the Settings window (Draft.s)
+    function time(withSeconds: bool, c: var): string {
         if (c.clockCustom)
             return c.clockCustom;
         const h = c.use24h ? (c.leadingZero ? "HH" : "H") : (c.leadingZero ? "hh" : "h");
@@ -18,12 +17,15 @@ Singleton {
             f += c.ampm === "lower" ? " ap" : " AP";
         return f;
     }
-    readonly property string barFormat: time(c.showSeconds)
-    readonly property string shortFormat: time(false)
-    readonly property string dateFormat: c.dateFormat || "ddd d MMM"
+    function date(c: var): string {
+        return c.dateFormat || "ddd d MMM";
+    }
+    // outside the bar the time has no seconds
+    readonly property string shortFormat: time(false, Config.s)
+    readonly property string dateFormat: date(Config.s)
 
     // first day of the week: 1 = Monday, 0 = Sunday (Date.getDay() numbering)
-    readonly property int weekStart: c.weekStart === "sunday" ? 0 : 1
+    readonly property int weekStart: Config.s.weekStart === "sunday" ? 0 : 1
 
     // ISO-8601 week number (weeks start Monday; week 1 contains the first Thursday)
     function weekNumber(d: date): int {

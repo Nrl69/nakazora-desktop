@@ -12,7 +12,8 @@ import "preview"   // makes its files known to each other; the previews themselv
 import "pages.js" as Pages
 
 // The Settings window: a rail with the sections, a section's pages as tabs, a search box, and the page with a live
-// preview above it where there is something to see. Every control writes straight to settings.json.
+// preview above it where there is something to see. The changes on pages with a preview wait for Save
+// (services/Draft.qml); the other controls write straight to settings.json.
 //
 //   pages.js            which pages there are, and what the search finds them by
 //   pages/              the shell's own settings, one file per page
@@ -20,6 +21,7 @@ import "pages.js" as Pages
 //   preview/            the live previews
 //   hypr/               pages for Hyprland's settings (services/HyprConf.qml saves them)
 //   SearchResults.qml   what the search found
+//   SaveBar.qml         Save and Discard, while changes wait
 FloatingWindow {
     id: win
     title: "Nakazora Settings"
@@ -29,8 +31,33 @@ FloatingWindow {
     minimumSize: Qt.size(760, 480)
     // the window itself is see-through: the card below draws it, so it can open like the launcher
     color: "transparent"
-    // closed from outside (Super+Q, the window's close): already gone, no closing animation
-    onClosed: { Panels.settings = false; Panels.settingsAlive = false; }
+    // closed from outside (Super+Q, the window's close): already gone, no closing animation. Unsaved changes are still
+    // there the next time.
+    property bool gone: false
+    onClosed: { gone = true; Panels.settings = false; Panels.settingsAlive = false; }
+    // closed with the shortcut while changes wait: it stays open and asks. The shortcut again takes the question away.
+    Connections {
+        target: Panels
+        function onSettingsChanged() {
+            if (Panels.settings || win.gone)
+                return;
+            if (card.Window.activeFocusItem?.saves)
+                card.forceActiveFocus();   // takes what was typed without Enter
+            if (Draft.count === 0)
+                return;
+            Panels.settings = true;
+            if (ask.visible)
+                ask.close();
+            else
+                ask.open();
+            // it may be on another workspace
+            Hyprland.dispatch(`hl.dsp.focus({ window = "title:^Nakazora Settings$" })`);
+        }
+    }
+    function leave(): void {
+        Draft.discard();
+        Panels.settings = false;
+    }
 
     // see-through like the island and the panels, but never so much that small text gets hard to read over a bright
     // window. It opens solid and turns to glass once it is fully open: Hyprland blurs the whole window, so the blur
@@ -162,10 +189,12 @@ FloatingWindow {
         id: beside
         anchors.fill: parent
         z: 1000
+        property real pressY: 0
         onPressed: press => {
             const field = Window.activeFocusItem?.saves;
             if (field && !field.contains(beside.mapToItem(field, press.x, press.y)))
                 card.forceActiveFocus();   // it saves when it loses the focus
+            pressY = press.y;
             press.accepted = false;
         }
     }
@@ -302,6 +331,18 @@ FloatingWindow {
                             contentHeight: col.implicitHeight + 40
                             clip: true
                             boundsBehavior: Flickable.StopAtBounds
+                            // a change on the last visible row brings up the Save bar over it: move the row up
+                            Connections {
+                                target: saveBar
+                                function onOpenChanged() {
+                                    const hidden = beside.pressY + 40 - (win.height - saveBar.full);
+                                    if (saveBar.open && hidden > 0) {
+                                        makeRoom.to = Math.min(flick.contentY + hidden, Math.max(0, flick.contentHeight - flick.height + saveBar.full));
+                                        makeRoom.restart();
+                                    }
+                                }
+                            }
+                            Anim { id: makeRoom; target: flick; property: "contentY"; spring: false; ms: 200 }
                             // how far down it is, on the right edge
                             Rectangle {
                                 parent: flick
@@ -391,9 +432,20 @@ FloatingWindow {
                                 }
                             }
                         }
+                        SaveBar { id: saveBar; Layout.fillWidth: true }
                     }
                 }
             }
+        }
+        SDialog {
+            id: ask
+            z: 101   // above a page's own dialog
+            title: "Save your changes?"
+            cancelText: "Keep editing"
+            otherText: "Discard"
+            Txt { text: saveBar.text; color: Theme.subtext }
+            onAccepted: { Draft.save(); win.leave(); }
+            onOther: win.leave()
         }
     }
 }

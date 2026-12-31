@@ -12,6 +12,8 @@ import qs.services
 Item {
     id: root
     property HyprlandMonitor monitor
+    // the settings it follows; the preview in the Settings window shows it with the unsaved ones
+    property var conf: Config.s
     // false while the bar is put away (off, or hidden for a full-screen app): the song's level bars and
     // scrolling title stop then
     property bool live: true
@@ -21,7 +23,7 @@ Item {
     property string expand: ""
     readonly property string hoverPart: [bellPart, netPart, volPart, batPart].find(p => p.expanded)?.panel ?? ""
     implicitWidth: row.implicitWidth
-    implicitHeight: Config.s.barHeight
+    implicitHeight: root.conf.barHeight
 
     readonly property int activeWs: monitor?.activeWorkspace?.id ?? 1
     readonly property var wsIds: {
@@ -32,7 +34,7 @@ Item {
     readonly property var occupied: Hyprland.workspaces.values.filter(w => w.toplevels.values.length > 0).map(w => w.id)
     readonly property var kanji: ["〇", "一", "二", "三", "四", "五", "六", "七", "八", "九", "十"]
     function wsLabel(id: int): string {
-        if (Config.s.wsStyle === "japanese")
+        if (root.conf.wsStyle === "japanese")
             return id <= 10 ? kanji[id] : (id < 20 ? "十" + kanji[id - 10] : String(id));
         return String(id);
     }
@@ -42,7 +44,7 @@ Item {
 
     SystemClock {
         id: clock
-        precision: Config.s.showSeconds || /s/.test(Config.s.clockCustom) ? SystemClock.Seconds : SystemClock.Minutes
+        precision: root.conf.showSeconds || /s/.test(root.conf.clockCustom) ? SystemClock.Seconds : SystemClock.Minutes
     }
 
     RowLayout {
@@ -52,11 +54,11 @@ Item {
 
         Part {
             id: wsPart
-            visible: Config.s.showWorkspaces
+            visible: root.conf.showWorkspaces
             square: false
             Row {
                 id: wsRow
-                spacing: Config.s.wsStyle === "dots" ? 5 : 2
+                spacing: root.conf.wsStyle === "dots" ? 5 : 2
                 Repeater {
                     model: root.wsIds
                     Item {
@@ -64,7 +66,7 @@ Item {
                         required property int modelData
                         readonly property bool active: modelData === root.activeWs
                         readonly property bool used: root.occupied.includes(modelData)
-                        readonly property bool dots: Config.s.wsStyle === "dots"
+                        readonly property bool dots: root.conf.wsStyle === "dots"
                         width: dots ? (active ? 18 : 7) : Math.max(20, label.implicitWidth + 10)
                         height: dots ? 7 : 22
                         anchors.verticalCenter: parent.verticalCenter
@@ -83,8 +85,8 @@ Item {
                             visible: !ws.dots
                             anchors.centerIn: parent
                             text: root.wsLabel(ws.modelData)
-                            font.family: Config.s.wsStyle === "japanese" ? Theme.numeralFont : Config.s.font
-                            font.pixelSize: Config.s.wsStyle === "japanese" ? 13 : 12
+                            font.family: root.conf.wsStyle === "japanese" ? Theme.numeralFont : root.conf.font
+                            font.pixelSize: root.conf.wsStyle === "japanese" ? 13 : 12
                             font.weight: ws.active ? Font.Bold : Font.Medium
                             color: ws.active ? Theme.primaryText : (ws.used ? Theme.text : Qt.alpha(Theme.text, 0.35))
                         }
@@ -106,9 +108,10 @@ Item {
             Layout.leftMargin: wsPart.visible ? 10 : 0
             Txt {
                 id: clockTxt
-                text: Qt.formatDateTime(clock.date, Clock.barFormat) + (Config.s.showDate ? "  ·  " + Qt.formatDateTime(clock.date, Clock.dateFormat) : "")
-                font.pixelSize: Config.s.clockSize
-                font.weight: Config.s.clockWeight
+                text: Qt.formatDateTime(clock.date, Clock.time(root.conf.showSeconds, root.conf)) + (root.conf.showDate ? "  ·  " + Qt.formatDateTime(clock.date, Clock.date(root.conf)) : "")
+                font.family: root.conf.font
+                font.pixelSize: root.conf.clockSize
+                font.weight: root.conf.clockWeight
                 font.features: { "tnum": 1 }
             }
         }
@@ -133,7 +136,7 @@ Item {
                 }
                 LevelBars {
                     anchors.verticalCenter: parent.verticalCenter
-                    visible: Config.s.musicBars
+                    visible: root.conf.musicBars
                     player: Media.music
                     implicitHeight: 13
                 }
@@ -143,14 +146,14 @@ Item {
         Part {
             id: bellPart
             panel: "notifs"
-            label: Config.s.dnd ? "Do not disturb" : Notifs.list.length > 0 ? Notifs.list.length + " new" : "No new"
+            label: root.conf.dnd ? "Do not disturb" : Notifs.list.length > 0 ? Notifs.list.length + " new" : "No new"
             Icon {
-                text: Config.s.dnd ? "notifications_off" : "notifications"
+                text: root.conf.dnd ? "notifications_off" : "notifications"
                 size: 16
-                color: Notifs.list.length > 0 || Config.s.dnd ? Theme.text : Theme.subtext
+                color: Notifs.list.length > 0 || root.conf.dnd ? Theme.text : Theme.subtext
                 // unread dot (the bell itself always shows: it opens the notification centre)
                 Rectangle {
-                    visible: Notifs.list.length > 0 && !Config.s.dnd
+                    visible: Notifs.list.length > 0 && !root.conf.dnd
                     x: parent.width - 4; y: -1
                     width: 6; height: 6; radius: 3
                     color: Theme.primary
@@ -252,7 +255,7 @@ Item {
         }
         Timer { id: rest; interval: 150; onTriggered: part.rested = true }
         Layout.alignment: Qt.AlignVCenter
-        implicitHeight: Config.s.barHeight - 8
+        implicitHeight: root.conf.barHeight - 8
         implicitWidth: square ? implicitHeight + (expanded ? valueTxt.implicitWidth + 8 : 0) : inner.childrenRect.width + 18
         // (the measuring copy jumps straight to the new width: the island's own spring animates it)
         Behavior on implicitWidth { enabled: part.enabled && part.square; Anim {} }
@@ -262,7 +265,7 @@ Item {
         Rectangle {
             anchors.fill: parent
             // a little inside the bar's own corner so the two curves look concentric
-            radius: Math.min(height / 2, Math.max(4, Config.s.barRadius - 3))
+            radius: Math.min(height / 2, Math.max(4, root.conf.barRadius - 3))
             color: part.open ? Theme.containerHigh : (area.containsMouse ? Qt.alpha(Theme.containerHigh, 0.6) : Qt.alpha(Theme.containerHigh, 0))
             Behavior on color { CAnim {} }
         }

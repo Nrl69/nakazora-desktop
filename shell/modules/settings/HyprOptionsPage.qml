@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import qs
 import qs.components
 import qs.components.settings
 import qs.services
@@ -32,7 +31,7 @@ GridLayout {
     readonly property bool anyHit: groups.some(g => g.sections.some(s => s.options.some(o => !o.managed_by && matches(o))))
     function depOk(o: var): bool {
         if (!o.depends_on) return true;
-        const v = HyprConf.value(o.depends_on);
+        const v = Draft.value(o.depends_on);
         return v === true || v === 1 || v === "1" || v === "true";
     }
 
@@ -98,7 +97,7 @@ GridLayout {
         property var folded: []
         Component.onCompleted: {
             const all = group.options;
-            const rare = all.some(o => o.common) ? all.filter(o => !o.common && !HyprConf.isSet(o.key)) : [];
+            const rare = all.some(o => o.common) ? all.filter(o => !o.common && !Draft.isSet(o.key)) : [];
             folded = rare;
             shown = all.filter(o => !rare.includes(o));
         }
@@ -124,13 +123,15 @@ GridLayout {
         id: r
         required property var modelData
         readonly property var o: modelData
-        readonly property var v: HyprConf.value(o.key)
+        readonly property var v: Draft.value(o.key)
+        // typed text can't do harm before Save, so it is taken without Enter too
+        readonly property bool waits: Draft.waitingOptions.has(o.key)
         visible: page.matches(o)
         label: o.label ?? o.key
         sub: o.description ?? ""
-        changed: HyprConf.isSet(o.key)
+        changed: Draft.isSet(o.key)
         enabled: page.depOk(o)
-        onResetRequested: HyprConf.reset(o.key)
+        onResetRequested: Draft.reset(o.key)
 
         Loader {
             sourceComponent: {
@@ -147,7 +148,7 @@ GridLayout {
         }
         Component {
             id: boolC
-            SSwitch { on: r.v === true || r.v === 1 || r.v === "1"; onToggled: HyprConf.set(r.o.key, !on) }
+            SSwitch { on: r.v === true || r.v === 1 || r.v === "1"; onToggled: Draft.set(r.o.key, !on) }
         }
         Component {
             id: rangeC
@@ -156,15 +157,16 @@ GridLayout {
                 from: r.o.min; to: r.o.max
                 step: r.o.step ?? (r.o.type === "int" ? 1 : 0.01)
                 unit: r.o.unit ?? ""
-                onMoved: x => HyprConf.set(r.o.key, r.o.type === "int" ? Math.round(x) : x)
+                onMoved: x => Draft.set(r.o.key, r.o.type === "int" ? Math.round(x) : x)
             }
         }
         Component {
             id: numC
             SField {
+                savesOnLeave: r.waits
                 width: 120
                 text: String(typeof r.v === "string" ? r.v.split(" ")[0] : (r.v ?? ""))
-                onEdited: t => { const n = Number(t); if (!isNaN(n)) HyprConf.set(r.o.key, r.o.type === "int" ? Math.round(n) : n); }
+                onEdited: t => { const n = Number(t); if (!isNaN(n)) Draft.set(r.o.key, r.o.type === "int" ? Math.round(n) : n); }
             }
         }
         Component {
@@ -174,29 +176,30 @@ GridLayout {
                 // choices without an id are indexes
                 options: r.o.values.map((c, i) => ({ value: c.id !== undefined ? c.id : i, label: c.label }))
                 current: r.o.values.some(c => c.id !== undefined) ? String(r.v ?? "") : Number(r.v ?? 0)
-                onPicked: x => HyprConf.set(r.o.key, x)
+                onPicked: x => Draft.set(r.o.key, x)
             }
         }
         Component {
             id: strC
-            SField { width: 170; text: String(r.v ?? ""); onEdited: t => HyprConf.set(r.o.key, t) }
+            SField { savesOnLeave: r.waits; width: 170; text: String(r.v ?? ""); onEdited: t => Draft.set(r.o.key, t) }
         }
         Component {
             id: vec2C
             SField {
+                savesOnLeave: r.waits
                 width: 120
                 text: Array.isArray(r.v) ? r.v.join(" ") : String(r.v ?? "0 0")
                 placeholder: "x y"
-                onEdited: t => HyprConf.set(r.o.key, t)
+                onEdited: t => Draft.set(r.o.key, t)
             }
         }
         Component {
             id: gradC
-            GradientEdit { value: String(r.v ?? ""); onEdited: t => HyprConf.set(r.o.key, t) }
+            GradientEdit { savesOnLeave: r.waits; value: String(r.v ?? ""); onEdited: t => Draft.set(r.o.key, t) }
         }
         Component {
             id: kbC
-            SField { width: 170; text: String(r.v ?? ""); placeholder: "us,ara"; onEdited: t => HyprConf.set(r.o.key, t) }
+            SField { savesOnLeave: r.waits; width: 170; text: String(r.v ?? ""); placeholder: "us,ara"; onEdited: t => Draft.set(r.o.key, t) }
         }
     }
 }

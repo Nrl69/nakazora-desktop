@@ -6,15 +6,19 @@ import qs.components
 // Modal sheet for editors (add/edit a rule, bind, ...). Declare it anywhere inside a page; open()
 // moves it onto the whole settings window so it is never clipped or laid out by the page.
 // Without an `acceptText` there is only Cancel, for a dialog where picking something is the answer.
+// `otherText` adds a third button between the two, other() is its answer.
 // Usage: SDialog { id: dlg; title: "Edit"; SRow { ... } onAccepted: ... }   then dlg.open()
 Item {
     id: dlg
     property string title
     property string acceptText: "Save"
+    property string cancelText: "Cancel"
+    property string otherText
     property bool canAccept: true
     default property alias content: body.data
     signal accepted()
     signal rejected()
+    signal other()
     property Item host: null
     Component.onCompleted: host = parent
     function open() {
@@ -71,7 +75,8 @@ Item {
             RowLayout {
                 Layout.alignment: Qt.AlignRight
                 spacing: 8
-                SButton { text: "Cancel"; onClicked: { dlg.rejected(); dlg.close(); } }
+                SButton { text: dlg.cancelText; onClicked: { dlg.rejected(); dlg.close(); } }
+                SButton { visible: dlg.otherText !== ""; text: dlg.otherText; onClicked: { dlg.other(); dlg.close(); } }
                 SButton { visible: dlg.acceptText !== ""; text: dlg.acceptText; primary: true; enabled: dlg.canAccept; onClicked: { dlg.accepted(); dlg.close(); } }
             }
         }

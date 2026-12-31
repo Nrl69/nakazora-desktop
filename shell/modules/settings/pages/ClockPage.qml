@@ -1,6 +1,5 @@
 import QtQuick
 import Quickshell
-import qs
 import qs.services
 import "../controls"
 
@@ -20,7 +19,7 @@ Columns {
                 label: "am / pm"
                 keywords: "clock hidden 12-hour"
                 key: "ampm"
-                enabled: !Config.s.use24h
+                enabled: !Draft.s.use24h
                 options: [{ label: "am", value: "lower" }, { label: "AM", value: "upper" }, { label: "Hidden", value: "hidden" }]
             }
             Range { label: "Size"; keywords: "clock size"; key: "clockSize"; from: 11; to: 22; unit: "px" }
@@ -49,7 +48,7 @@ Columns {
             Choice {
                 label: "Date style"
                 key: "dateFormat"
-                enabled: Config.s.showDate
+                enabled: Draft.s.showDate
                 options: ["ddd d MMM", "d/M", "dddd"].map(f => ({ label: Qt.formatDate(today.date, f), value: f }))
             }
         }

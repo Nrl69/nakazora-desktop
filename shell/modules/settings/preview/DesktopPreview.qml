@@ -13,7 +13,7 @@ Preview {
     component Card: Rectangle {
         property bool on
         radius: 8
-        color: Theme.island
+        color: Draft.island
         opacity: on ? 1 : 0
         scale: on ? 1 : 0.92
         visible: opacity > 0
@@ -32,7 +32,7 @@ Preview {
 
         Card {
             id: calendar
-            on: Config.s.widgetCalendar
+            on: Draft.s.widgetCalendar
             anchors.right: parent.right
             width: 118; height: widgets.cardH
             Line { x: 10; y: 10; width: 40; color: Theme.text }
@@ -48,7 +48,7 @@ Preview {
             }
         }
         Card {
-            on: Config.s.widgetTodo
+            on: Draft.s.widgetTodo
             anchors.right: parent.right
             y: calendar.on ? widgets.cardH + 8 : 0
             Behavior on y { Anim { spring: false; ms: 260 } }
@@ -70,13 +70,13 @@ Preview {
             }
         }
         Card {
-            on: Config.s.widgetWeather
+            on: Draft.s.widgetWeather
             anchors.right: parent.right
-            anchors.rightMargin: calendar.on || Config.s.widgetTodo ? 126 : 0
+            anchors.rightMargin: calendar.on || Draft.s.widgetTodo ? 126 : 0
             Behavior on anchors.rightMargin { Anim { spring: false; ms: 260 } }
             width: 96; height: widgets.cardH
             Icon { x: 10; y: 9; text: "partly_cloudy_day"; size: 20 }
-            Txt { anchors.right: parent.right; anchors.rightMargin: 10; y: 9; text: "21°"; font.pixelSize: 15; font.weight: Font.DemiBold }
+            Txt { anchors.right: parent.right; anchors.rightMargin: 10; y: 9; text: "21°"; font.family: Draft.s.font; font.pixelSize: 15; font.weight: Font.DemiBold }
             Column {
                 x: 10
                 anchors.bottom: parent.bottom
@@ -90,7 +90,7 @@ Preview {
     // the dock; with auto-hide it goes down after a moment, and the pointer brings it up
     Rectangle {
         id: dock
-        readonly property string mode: Config.s.dockMode
+        readonly property string mode: Draft.s.dockMode
         property bool up: true
         readonly property bool shown: mode === "always" || (mode === "autohide" && (up || over.hovered))
         onModeChanged: up = true
@@ -99,12 +99,12 @@ Preview {
         width: apps.width + 20
         height: 46
         radius: 14
-        readonly property bool notch: Config.s.barMode === "notch"
+        readonly property bool notch: Draft.s.barMode === "notch"
         bottomLeftRadius: notch ? 0 : radius
         bottomRightRadius: notch ? 0 : radius
         y: shown ? pre.height - height - (notch ? 0 : 10) : pre.height + 4
         Behavior on y { Anim { spring: false } }
-        color: Theme.island
+        color: Draft.island
         Row {
             id: apps
             anchors.centerIn: parent

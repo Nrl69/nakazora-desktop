@@ -8,27 +8,36 @@
 //   groups    lists of Hyprland options (ids of data/hypr-options.json). On a page that has `comp` or `url` they
 //             show only with "Advanced" on.
 //   preview   what shows above the page: preview/<preview>.qml, which gets the page's label
+//   waits     the page's settings (names in Config) that wait for Save. The options of its `groups` wait too then.
+//             On a page without it every change is written at once.
 //   last      `comp` comes under `url` instead of above it
 //   adv       the page itself shows only with "Advanced" on (the search always finds it)
 //
 // A page may have any mix of the three. To add one, write its file and add a line here.
 var LIST = [
     { header: "Desktop", icon: "dashboard" },
-    { label: "Island", desc: "Top bar mode, workspaces and size.", comp: "IslandPage", preview: "BarPreview" },
-    { label: "Clock", desc: "Time, date and calendar.", comp: "ClockPage", preview: "BarPreview" },
-    { label: "Widgets", desc: "Calendar, to-do list and weather on the desktop.", comp: "WidgetsPage", preview: "DesktopPreview" },
-    { label: "Dock", desc: "When the dock shows.", comp: "DockPage", preview: "DesktopPreview" },
+    { label: "Island", desc: "Top bar mode, workspaces and size.", comp: "IslandPage", preview: "BarPreview",
+      waits: ["barMode", "showWorkspaces", "wsStyle", "hideOnFullscreen", "barHeight", "barRadius", "gap", "barScreen", "collapsedWidth"] },
+    { label: "Clock", desc: "Time, date and calendar.", comp: "ClockPage", preview: "BarPreview",
+      waits: ["use24h", "showSeconds", "ampm", "clockSize", "clockWeight", "leadingZero", "clockCustom", "showDate", "dateFormat", "weekStart", "weekNumbers"] },
+    { label: "Widgets", desc: "Calendar, to-do list and weather on the desktop.", comp: "WidgetsPage", preview: "DesktopPreview",
+      waits: ["widgetCalendar", "widgetTodo", "widgetWeather"] },
+    { label: "Dock", desc: "When the dock shows.", comp: "DockPage", preview: "DesktopPreview", waits: ["dockMode"] },
     { label: "Launcher", desc: "Default apps, favourites, folder search and hidden apps.", comp: "LauncherPage" },
-    { label: "Notifications", desc: "Pop-ups in the island.", comp: "NotificationsPage", preview: "PopupPreview" },
-    { label: "Media", desc: "Now playing in the island.", comp: "MediaPage", preview: "PopupPreview" },
-    { label: "Lock screen", desc: "What the lock screen shows.", comp: "LockPage", preview: "LockPreview" },
+    { label: "Notifications", desc: "Pop-ups in the island.", comp: "NotificationsPage", preview: "PopupPreview",
+      waits: ["dnd", "notifTimeout", "snipNotify", "notifHistory"] },
+    { label: "Media", desc: "Now playing in the island.", comp: "MediaPage", preview: "PopupPreview",
+      waits: ["musicPeek", "musicPeekSecs", "musicLyrics", "hoverMedia", "musicBars", "hideNowPlayingNotifs"] },
+    { label: "Lock screen", desc: "What the lock screen shows.", comp: "LockPage", preview: "LockPreview",
+      waits: ["lockSystem", "lockResources", "lockBlur", "lockMedia", "lockNotifs"] },
     { header: "Display", icon: "desktop_windows" },
     { label: "Monitors", desc: "Layout, resolution, refresh rate, scale and brightness.", comp: "BrightnessKeysPage", last: true, url: "hypr/MonitorsPage.qml", groups: ["monitor_globals"],
       keywords: ["Layout", "Resolution and refresh rate", "Scale", "Custom scale", "Position", "Rotation", "Flipped", "Mirror", "Main monitor", "Bit depth", "10-bit",
                  "Colour management", "HDR", "sRGB", "Adobe RGB", "Wide gamut (BT.2020)", "Variable refresh rate", "Brightness", "SDR brightness", "SDR saturation", "Monitor max luminance"] },
     { label: "Wallpaper", desc: "Where wallpapers are read from.", comp: "WallpaperPage", preview: "BarPreview" },
     { header: "Look", icon: "palette" },
-    { label: "Appearance", desc: "Transparency, colours, font, corners, blur and shadows.", comp: "AppearancePage", preview: "WindowsPreview", groups: ["decoration"] },
+    { label: "Appearance", desc: "Transparency, colours, font, corners, blur and shadows.", comp: "AppearancePage", preview: "WindowsPreview", groups: ["decoration"],
+      waits: ["transparency", "opacity", "blackIsland", "rounding", "font", "screenCorners", "appOpacity"] },
     { label: "Animations", desc: "The shell's motion and Hyprland's window animations.", comp: "MotionPage", url: "hypr/AnimationsPage.qml",
       keywords: ["Curves", "Bezier", "Spring", "New curve", "Presets", "Speed", "Style", "Windows", "Layers", "Fade", "Fading", "Workspaces", "Special workspace", "Popups",
                  "Border angle", "Shadow angle", "Glow angle", "Zoom factor", "Monitor added", "Wrap-around slide", "DPMS"] },
@@ -36,7 +45,7 @@ var LIST = [
       keywords: ["Cursor theme", "Cursor size", "XCURSOR_THEME", "XCURSOR_SIZE", "HYPRCURSOR_THEME", "HYPRCURSOR_SIZE", "Hyprcursor", "Hardware cursors", "Cursor warps",
                  "Inactive timeout", "Hide on key press"] },
     { header: "Windows", icon: "select_window" },
-    { label: "General", desc: "Gaps, borders, layout and snapping.", groups: ["general"], preview: "WindowsPreview" },
+    { label: "General", desc: "Gaps, borders, layout and snapping.", groups: ["general"], preview: "WindowsPreview", waits: [] },
     { label: "Layouts", adv: true, desc: "Dwindle, master and scrolling layouts.", groups: ["dwindle", "master", "scrolling"] },
     { label: "Window rules", desc: "Per-app window behaviour.", url: "hypr/WindowRulesPage.qml",
       keywords: ["Window class", "Window title", "Float window", "Tile window", "Floating", "Fullscreen", "Maximize", "Pin to all workspaces", "Open on workspace",

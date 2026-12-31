@@ -1,12 +1,12 @@
 import QtQuick
-import qs
+import qs.services
 import "../controls"
 
 Columns {
     Side {
         Group {
             Toggle { label: "Show a new song"; sub: "Its card opens for a moment. Videos don't count."; keywords: "music card open on a new song peek spotify"; key: "musicPeek" }
-            Range { label: "It stays"; keywords: "music card stays open seconds peek"; key: "musicPeekSecs"; from: 1; to: 6; unit: "s"; enabled: Config.s.musicPeek }
+            Range { label: "It stays"; keywords: "music card stays open seconds peek"; key: "musicPeekSecs"; from: 1; to: 6; unit: "s"; enabled: Draft.s.musicPeek }
             Toggle { label: "Lyrics on the card"; sub: "When the player sends them."; keywords: "music lyrics synced"; key: "musicLyrics" }
         }
     }

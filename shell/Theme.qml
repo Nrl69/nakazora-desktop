@@ -23,10 +23,16 @@ Singleton {
     // so a fainter copy of one, Qt.alpha(Theme.containerHigh, 0.6), is fainter in this look too.
     readonly property color panelBlack: light ? "#fafafa" : "#000000"
     readonly property color panelWhite: light ? "#000000" : "#ffffff"
-    readonly property color island: Qt.alpha(Config.s.blackIsland ? panelBlack : surface, alpha)
+    readonly property color island: glass(Config.s.blackIsland, alpha)
+    function glass(black: bool, opacity: real): color {
+        return Qt.alpha(black ? panelBlack : surface, opacity);
+    }
     readonly property color surface: col("surface", "#141218")
     readonly property color container: Config.s.blackIsland ? mix(panelBlack, panelWhite, 0.07) : col("surfaceContainer", "#211f26")
-    readonly property color containerHigh: Config.s.blackIsland ? mix(panelBlack, panelWhite, 0.12) : col("surfaceContainerHigh", "#2b2930")
+    readonly property color containerHigh: raised(Config.s.blackIsland)
+    function raised(black: bool): color {
+        return black ? mix(panelBlack, panelWhite, 0.12) : col("surfaceContainerHigh", "#2b2930");
+    }
     readonly property color text: Config.s.blackIsland ? (light ? "#111111" : "#f2f2f2") : col("onSurface", "#e6e0e9")
     readonly property color subtext: Config.s.blackIsland ? (light ? "#5c5c5c" : "#9a9a9a") : col("onSurfaceVariant", "#cac4d0")
     readonly property color outline: col("outlineVariant", "#49454f")

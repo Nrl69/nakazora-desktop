@@ -15,16 +15,16 @@ Item {
     property bool always: false   // shows the bar even when it is set to Off
     property size card: Qt.size(460, 76)
     default property alias content: inside.data
-    readonly property bool notch: Config.s.barMode !== "island"
-    readonly property bool away: Config.s.barMode === "off" && !open && !always
+    readonly property bool notch: Draft.s.barMode !== "island"
+    readonly property bool away: Draft.s.barMode === "off" && !open && !always
     property real shown: away ? 0 : 1
     Behavior on shown { Anim { spring: false } }
 
     anchors.horizontalCenter: parent.horizontalCenter
     transformOrigin: Item.Top
-    y: (notch ? 0 : Config.s.gap) - (1 - shown) * (height + 40)
-    width: open ? card.width : Math.max(Config.s.collapsedWidth, bar.implicitWidth + 1.2 * Config.s.barHeight)
-    height: open ? card.height : Config.s.barHeight
+    y: (notch ? 0 : Draft.s.gap) - (1 - shown) * (height + 40)
+    width: open ? card.width : Math.max(Draft.s.collapsedWidth, bar.implicitWidth + 1.2 * Draft.s.barHeight)
+    height: open ? card.height : Draft.s.barHeight
     Behavior on y { Anim { spring: false } }
     Behavior on width { Anim {} }
     Behavior on height { Anim {} }
@@ -33,7 +33,7 @@ Item {
     Ear { r: mini.notch ? 14 : 0; color: shape.color; atRight: true; x: mini.width; y: 0 }
     // what the glass blurs: the wallpaper behind it from a tiny copy, which is soft when it is drawn this large
     ClippingRectangle {
-        visible: Config.transparency && Config.blur
+        visible: Draft.s.transparency && Config.blur
         anchors.fill: parent
         radius: shape.radius
         topLeftRadius: shape.topLeftRadius
@@ -56,10 +56,10 @@ Item {
     Rectangle {
         id: shape
         anchors.fill: parent
-        radius: Math.min(mini.open ? Config.s.rounding * 1.4 : Config.s.barRadius, height / 2)
+        radius: Math.min(mini.open ? Draft.s.rounding * 1.4 : Draft.s.barRadius, height / 2)
         topLeftRadius: mini.notch ? 0 : radius
         topRightRadius: mini.notch ? 0 : radius
-        color: Theme.island
+        color: Draft.island
         Behavior on radius { Anim { spring: false } }
         Behavior on color { CAnim {} }
     }
@@ -69,9 +69,10 @@ Item {
         IdleContent {
             id: bar
             anchors.horizontalCenter: parent.horizontalCenter
-            height: Config.s.barHeight
+            height: Draft.s.barHeight
             enabled: false
             live: false
+            conf: Draft.s
             monitor: Hyprland.focusedMonitor
             opacity: mini.open ? 0 : 1
             Behavior on opacity { Anim { spring: false; ms: 200 } }

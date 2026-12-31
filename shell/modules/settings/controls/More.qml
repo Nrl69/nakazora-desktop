@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Layouts
-import qs
 import qs.components
 import qs.components.settings
 import qs.services
@@ -23,7 +22,7 @@ ColumnLayout {
     visible: hit
     Layout.fillWidth: true
     spacing: 0
-    Component.onCompleted: open = keys.some(key => Config.changed(key))
+    Component.onCompleted: open = keys.some(key => Draft.changed(key))
 
     MoreHead {
         visible: !SettingsSearch.active

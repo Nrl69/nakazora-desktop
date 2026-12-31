@@ -18,7 +18,7 @@ Preview {
         autoPaddingEnabled: false
         blurEnabled: true
         blurMax: 32
-        blur: Config.s.lockBlur
+        blur: Draft.s.lockBlur
         brightness: -0.28
         saturation: -0.1
     }
@@ -53,14 +53,14 @@ Preview {
             x: 14; y: 14
             spacing: 8
             Card {
-                on: Config.s.lockSystem
-                tall: Config.s.lockMedia ? (card.room - 8) * 0.55 : card.room
+                on: Draft.s.lockSystem
+                tall: Draft.s.lockMedia ? (card.room - 8) * 0.55 : card.room
                 Icon { x: 10; y: 10; text: "terminal"; size: 14; color: "white" }
                 Column { x: 10; y: 34; spacing: 7; Repeater { model: [84, 66, 96, 58]; Line { required property int modelData; width: modelData } } }
             }
             Card {
-                on: Config.s.lockMedia
-                tall: Config.s.lockSystem ? (card.room - 8) * 0.45 : card.room
+                on: Draft.s.lockMedia
+                tall: Draft.s.lockSystem ? (card.room - 8) * 0.45 : card.room
                 gradient: Gradient {
                     GradientStop { position: 0; color: Qt.alpha(Theme.primary, 0.45) }
                     GradientStop { position: 1; color: Qt.alpha("white", 0.06) }
@@ -78,8 +78,8 @@ Preview {
         Column {
             anchors.centerIn: parent
             spacing: 5
-            Txt { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatDateTime(now.date, Clock.shortFormat); color: "white"; font.pixelSize: 26; font.weight: Font.Bold }
-            Txt { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatDateTime(now.date, "dddd d MMM"); color: Qt.alpha("white", 0.6); font.pixelSize: 11 }
+            Txt { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatDateTime(now.date, Clock.time(false, Draft.s)); font.family: Draft.s.font; color: "white"; font.pixelSize: 26; font.weight: Font.Bold }
+            Txt { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatDateTime(now.date, "dddd d MMM"); font.family: Draft.s.font; color: Qt.alpha("white", 0.6); font.pixelSize: 11 }
             Item { width: 1; height: 4 }
             Rectangle {
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -100,7 +100,7 @@ Preview {
             x: card.width - width - 14; y: 14
             spacing: 8
             Card {
-                on: Config.s.lockResources
+                on: Draft.s.lockResources
                 tall: (card.room - 8) * 0.4
                 Row {
                     anchors.centerIn: parent
@@ -112,8 +112,8 @@ Preview {
                 }
             }
             Card {
-                on: Config.s.lockNotifs
-                tall: Config.s.lockResources ? (card.room - 8) * 0.6 : card.room
+                on: Draft.s.lockNotifs
+                tall: Draft.s.lockResources ? (card.room - 8) * 0.6 : card.room
                 Icon { x: 10; y: 10; text: "notifications"; size: 14; color: "white" }
                 Column { x: 10; y: 34; spacing: 7; Repeater { model: [92, 70, 84]; Line { required property int modelData; width: modelData } } }
             }
