@@ -46,7 +46,8 @@ Item {
             y: -mini.y / mini.scale
             width: (desk?.width ?? 0) / mini.scale
             height: (desk?.height ?? 0) / mini.scale
-            source: Config.s.wallpaper ? "file://" + Config.s.wallpaper : ""
+            source: Wallpapers.shown
+            onStatusChanged: if (status === Image.Error) Wallpapers.unreadable = Wallpapers.current
             sourceSize.width: 40
             fillMode: Image.PreserveAspectCrop
             asynchronous: true

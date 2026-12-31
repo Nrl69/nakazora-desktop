@@ -16,13 +16,21 @@ LazyLoader {
     readonly property bool ready: Desktop.ready(screenName)   // the program shows the current wallpaper here
     property bool late: false         // nothing to see a while after the start: draw it ourselves meanwhile
     property bool faded: false        // the window shows the current wallpaper completely
+    // Qt can't read the current wallpaper: no fade then, the program shows it at once
+    readonly property bool unreadable: Desktop.src !== "" && Wallpapers.unreadable === Desktop.src
+    onUnreadableChanged: pass()
+    // only once this is true may the program change its picture (underneath)
+    function pass(): void {
+        Desktop.setFaded(screenName, faded || unreadable);
+        sync();
+    }
     active: false
     function sync(): void {
         if (Desktop.src === "")
             active = false;
         else if (Desktop.broken || late || (!ready && Desktop.shown[screenName]))
             active = true;
-        else if (ready && faded)
+        else if (ready && (faded || unreadable))
             active = false;
     }
     onReadyChanged: {
@@ -30,10 +38,7 @@ LazyLoader {
             late = false;
         sync();
     }
-    onFadedChanged: {
-        Desktop.setFaded(screenName, faded);   // only now may the program change its picture (underneath)
-        sync();
-    }
+    onFadedChanged: pass()
     onActiveChanged: if (!active) faded = false
 
     property Connections link: Connections {
@@ -62,7 +67,7 @@ LazyLoader {
         color: Desktop.broken && !Desktop.shown[root.screenName] ? "black" : "transparent"
 
         property Wall current: null
-        readonly property string src: Desktop.src ? "file://" + Desktop.src : ""
+        readonly property string src: Wallpapers.url(Desktop.src)
         onSrcChanged: {
             root.faded = false;
             const next = current === a ? b : a;
@@ -81,6 +86,10 @@ LazyLoader {
             readonly property real shape: probe.implicitHeight > 0 ? probe.implicitWidth / probe.implicitHeight : 0
             readonly property bool wide: shape > width / height
             readonly property bool loaded: picture.status === Image.Ready
+            function check(status: int): void {
+                if (status === Image.Error && source === win.src)
+                    Wallpapers.unreadable = Desktop.src;
+            }
             anchors.fill: parent
             clip: true
             opacity: win.current === this ? 1 : 0
@@ -98,6 +107,7 @@ LazyLoader {
                 sourceSize.height: 128
                 asynchronous: true
                 cache: false
+                onStatusChanged: wall.check(status)
             }
             Image {
                 id: picture
@@ -110,7 +120,11 @@ LazyLoader {
                 sourceSize: wall.wide ? Qt.size(0, win.screen.height) : Qt.size(win.screen.width, 0)
                 asynchronous: true
                 cache: true   // one decoded copy for all screens of this size
-                onStatusChanged: if (status === Image.Ready && wall.source === win.src) win.current = wall
+                onStatusChanged: {
+                    wall.check(status);
+                    if (status === Image.Ready && wall.source === win.src)
+                        win.current = wall;
+                }
             }
         }
         Wall { id: a }

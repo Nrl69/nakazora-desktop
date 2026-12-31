@@ -42,6 +42,14 @@ Singleton {
     function shorten(path: string): string {
         return path === home || path.startsWith(home + "/") ? "~" + path.slice(home.length) : path;
     }
+    // A path as an address for Image. Characters such as # and ? mean something else in an address.
+    function url(path: string): string {
+        return path ? "file://" + path.split("/").map(encodeURIComponent).join("/") : "";
+    }
+    // The wallpaper in use for an Image. Qt can't read every picture (WebP needs qt6-imageformats): whoever finds that
+    // out sets `unreadable` to its path, and this becomes the small copy made for the picker.
+    property string unreadable: ""
+    readonly property string shown: root.url(current !== unreadable ? current : list.find(w => w.path === current)?.thumb ?? "")
 
     function set(path: string): void {
         Config.s.wallpaper = path;

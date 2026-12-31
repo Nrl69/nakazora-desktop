@@ -54,7 +54,7 @@ Item {
         cache: false
         fillMode: Image.PreserveAspectCrop
         visible: false
-        onStatusChanged: if (status === Image.Error) source = Config.s.wallpaper ? "file://" + Config.s.wallpaper : ""
+        onStatusChanged: if (status === Image.Error) source = Wallpapers.shown
     }
     MultiEffect {
         anchors.fill: parent
