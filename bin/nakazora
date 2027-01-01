@@ -246,7 +246,7 @@ def check(state, folder):
     found = json.loads(description.read_text(encoding="utf-8"))
     version = found["version"]
     if not VERSION.fullmatch(version) or not re.fullmatch(r"[A-Za-z0-9._-]+", found["file"]):
-        raise Problem("The description of the update makes no sense.")
+        raise Problem("The release information is not valid.")
     state["checked"] = int(time.time())
     save(state)
     if key(version) <= key(installed()) or version in state.get("bad", []):
@@ -278,7 +278,7 @@ def stage(state, found, folder):
     download(f"{RELEASES}/download/v{version}/{found['file']}", archive, min(MAX_DOWNLOAD, found["size"]))
     with open(archive, "rb") as handle:
         if hashlib.file_digest(handle, "sha256").hexdigest() != found["sha256"]:
-            raise Problem("The download arrived damaged. It will be tried again later.")
+            raise Problem("The download is damaged. It will be tried again later.")
     unpack(archive, version)
     state.update(staged=version, notes=str(found.get("notes", ""))[:400])
     save(state)

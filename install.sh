@@ -44,9 +44,9 @@ download() {
     openssl pkeyutl -verify -pubin -inkey "$work/key.pub" -rawin -in "$work/manifest.json" -sigfile "$work/manifest.sig" \
         > /dev/null 2>&1 || stop "The download is not signed with Nakazora's key. Nothing was installed."
     version=$(field version)
-    [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || stop "The description of the download makes no sense."
-    curl -fL --progress-bar "$RELEASES/download/v$version/$(field file)" -o "$work/archive" || stop "The download broke off. Try again."
-    echo "$(field sha256)  $work/archive" | sha256sum --check --status || stop "The download arrived damaged. Try again."
+    [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || stop "The release information is not valid. Nothing was installed."
+    curl -fL --progress-bar "$RELEASES/download/v$version/$(field file)" -o "$work/archive" || stop "The download was interrupted. Try again."
+    echo "$(field sha256)  $work/archive" | sha256sum --check --status || stop "The download is damaged. Try again."
     mkdir "$work/tree"
     bsdtar -xf "$work/archive" -C "$work/tree" --no-same-owner
 }
@@ -55,12 +55,13 @@ explain() {
     mapfile -t packages < <(grep -v '^#' "$work/tree/packages.txt")
     mapfile -t missing < <(pacman -T "${packages[@]}" || true)
     step "Nakazora $version"
-    say "It becomes one more choice on your login screen. The desktop you have now stays as it is."
+    say "Nakazora is added to your login screen. Your current desktop stays installed and keeps its settings."
     say ""
-    say "  - updates your whole system first (pacman -Syu), then adds ${#missing[@]} packages"
+    say "The installer"
+    say "  - updates the whole system first (pacman -Syu), then adds ${#missing[@]} packages"
     say "  - adds an entry to the login screen (3 small files in /usr/local)"
     say "  - puts everything else into your home folder"
-    say "  - updates itself from now on"
+    say "  - turns on automatic updates of Nakazora"
     say ""
     say "To remove it later: nakazora uninstall"
     say ""
@@ -74,7 +75,7 @@ install_packages() {
     [ "${NAKAZORA_YES:-}" = 1 ] && questions=/dev/null
     # Arch supports new packages only together with a full update
     sudo pacman -Syu --needed ${NAKAZORA_YES:+--noconfirm} "${missing[@]}" < $questions ||
-        stop "The packages were not installed, so Nakazora wasn't either. Read the message above, then run this again."
+        stop "The packages could not be installed, so Nakazora was not installed. Read the message above, then run the installer again."
 }
 
 # A package that is new here has its service switched off. NetworkManager is left alone: another program may
@@ -105,16 +106,16 @@ goodbye() {
     step "Done"
     case $manager in
         sddm | plasmalogin) say "Log out and choose \"Nakazora\" on the login screen (the list is usually in a corner)." ;;
-        '') say "You have no login screen. Log in on a text console and run: nakazora-session" ;;
+        '') say "No login screen was found. Log in on a text console and run: nakazora-session" ;;
         *)
             say "Log out and choose \"Nakazora\" on the login screen."
-            say "Nakazora was only tested with SDDM and you have $manager. If it isn't in the list, log in on a text"
+            say "Nakazora is tested with SDDM, and this system uses $manager. If it is not in the list, log in on a text"
             say "console (Ctrl+Alt+F3) and run: nakazora-session"
             ;;
     esac
     systemctl is-active --quiet NetworkManager || say "The Wi-Fi panel needs NetworkManager, which is not running here. Your network stays as it is."
     say ""
-    say "First keys: Super opens the launcher, Super+T a terminal, Super+E your files, Super+O the settings."
+    say "Shortcuts: Super opens the launcher, Super+T a terminal, Super+E the file manager, Super+O the settings."
 }
 
 main() {
