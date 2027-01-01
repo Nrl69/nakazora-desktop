@@ -121,7 +121,7 @@ Singleton {
                     root.current = null;
             });
             // "now playing" notifications from a music player (Cider sends one per song): the island shows
-            // the song itself (the music card), so they are dropped — not shown, not kept
+            // the song itself (the music card), so they are dropped: not shown, not kept
             const player = Config.s.hideNowPlayingNotifs ? Media.nowPlayingPlayer(entry.appName) : null;
             if (player) {
                 if (Media.isNowPlaying(entry, player)) {

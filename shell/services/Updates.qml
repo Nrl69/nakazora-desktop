@@ -5,7 +5,7 @@ import Quickshell.Io
 import qs
 
 // System updates (Settings → Updates). scripts/update-check.py looks for them 2 minutes after the shell
-// starts and then every Config.s.updateHours (12) — never touching pacman's real database, so there is no
+// starts and then every Config.s.updateHours (12), never touching pacman's real database, so there is no
 // partial upgrade. "Important" ones get a notification, once each:
 //  - news since the last full upgrade (Arch Linux, CachyOS announcements): they post when an update needs
 //    something done by hand

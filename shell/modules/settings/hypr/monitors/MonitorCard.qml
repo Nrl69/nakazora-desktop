@@ -213,7 +213,7 @@ SGroup {
         SRow {
             label: "Position"
             sub: card.mirrored ? "Not used while mirroring"
-                               : (card.dr?.posKeyword ? "Automatic (" + card.dr.posKeyword + ") — type a value or drag to set an exact position"
+                               : (card.dr?.posKeyword ? "Automatic (" + card.dr.posKeyword + "). Type a value or drag to set an exact position."
                                                       : "Top-left corner in logical pixels (after scale and rotation); negative values are allowed")
             enabled: !card.mirrored
             changed: card.page.fieldChanged(card.index, ["x", "y", "posKeyword"])

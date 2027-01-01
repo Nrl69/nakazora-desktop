@@ -152,7 +152,7 @@ Singleton {
     }
 
     // the player's own window: MPRIS Raise (shows an app that hid to its tray icon), then Hyprland focuses
-    // its window by class (Raise alone doesn't switch workspaces on Hyprland) — a moment later, once a
+    // its window by class (Raise alone doesn't switch workspaces on Hyprland), a moment later, once a
     // hidden window is back
     function openApp(p: var): void {
         if (!p)

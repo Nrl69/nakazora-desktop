@@ -42,7 +42,7 @@ Item {
     }
 
     // tell the island how big to be: always the whole open menu (no scrolling; the island grows to fit,
-    // only a menu taller than the screen scrolls — see Island.qml)
+    // only a menu taller than the screen scrolls, see Island.qml)
     readonly property int menuHeight: menuItem ? menuCol.implicitHeight + 4 : 0
     Binding { target: Panels; property: "trayMenuH"; value: root.menuHeight }
     Component.onDestruction: Panels.trayMenuH = 0

@@ -163,7 +163,7 @@ Rectangle {
                         Text {
                             x: 72; y: d.used >= 0 ? 50 : 34
                             width: parent.width - 86
-                            text: !d.mounted ? qsTr("Not connected — double-click to open") : d.freeText
+                            text: !d.mounted ? qsTr("Not connected, double-click to open") : d.freeText
                             elide: Text.ElideRight
                             color: Theme.textDim
                             font.family: Theme.font; font.pixelSize: 12

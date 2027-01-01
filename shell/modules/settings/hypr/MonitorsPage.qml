@@ -477,7 +477,7 @@ ColumnLayout {
         }
         Note {
             visible: page.hasGap && page.overlaps.length === 0
-            text: "Monitors have gaps between them — cursor won't be able to move across"
+            text: "The monitors have gaps between them. The cursor can't move across a gap."
         }
     }
 

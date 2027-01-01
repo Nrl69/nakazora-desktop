@@ -126,7 +126,7 @@ Item {
             spacing: 8
             Txt {
                 Layout.fillWidth: true
-                text: root.dynamic ? "Style of the colours taken from your wallpaper." : "Variants apply to wallpaper colours — picking one switches to them."
+                text: root.dynamic ? "Style of the colours taken from your wallpaper." : "Variants apply to wallpaper colours. Picking one switches to them."
                 color: Theme.subtext
                 font.pixelSize: 12
                 wrapMode: Text.WordWrap

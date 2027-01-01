@@ -163,7 +163,7 @@ PanelWindow {
         ? phaseEase.valueAt(Math.max(0, Math.min(1, (n - 0.21) / 0.5)))
         : phaseEase.valueAt(Math.max(0, Math.min(1, (n - 0.7) / 0.3)))
     // distance from the screen edge during the island <-> notch switch (px, away from the edge).
-    // Arriving ("docking"): a soft spring (damping 0.4) — starts gently, glides in, presses ~25% of the
+    // Arriving ("docking"): a soft spring (damping 0.4) that starts gently, glides in, presses ~25% of the
     // gap past the edge and eases back over ~1/3 s; velocity never jumps. The corners grow during the bounce.
     // Leaving: corners shrink back first, then it glides away from the edge.
     function dockSpring(u: real): real {
