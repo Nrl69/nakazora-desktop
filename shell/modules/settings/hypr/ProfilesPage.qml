@@ -246,20 +246,7 @@ ColumnLayout {
             }
             o[k.replace(/\./g, ":")] = src[k];
         }
-        // (b) gradients { colors = {...}, angle = n } were split into "<k>:colors" and "<k>:angle"
-        for (const k of Object.keys(o)) {
-            if (!k.endsWith(":colors") || !Array.isArray(o[k]))
-                continue;
-            const base = k.slice(0, -7);
-            const g = { colors: o[k] };
-            if (typeof o[base + ":angle"] === "number") {
-                g.angle = o[base + ":angle"];
-                delete o[base + ":angle"];
-            }
-            delete o[k];
-            o[base] = g;
-        }
-        // (c) CSS gaps { top, right, bottom, left } were split into "<k>:top" ...
+        // (b) CSS gaps { top, right, bottom, left } were split into "<k>:top" ...
         for (const base of ["general:gaps_in", "general:gaps_out", "general:float_gaps"]) {
             const g = {};
             for (const side of ["top", "right", "bottom", "left"]) {
@@ -275,13 +262,7 @@ ColumnLayout {
             // all four sides equal = the plain integer form (an integer means all sides)
             o[base] = sides.length === 4 && sides.every(s => g[s] === g.top) ? g.top : g;
         }
-        // (d) vec2 written as { x = .., y = .. }
-        for (const k of Object.keys(o)) {
-            const v = o[k];
-            if (isObj(v) && Object.keys(v).length === 2 && typeof v.x === "number" && typeof v.y === "number")
-                o[k] = [v.x, v.y];
-        }
-        // (e) the schema's spelling of the key ("general:col:active_border" -> "general:col.active_border")
+        // (c) the schema's spelling of the key ("general:col:active_border" -> "general:col.active_border")
         const bySchema = {};
         for (const s of Object.keys(HyprConf.optionsByKey))
             bySchema[s.replace(/\./g, ":")] = s;

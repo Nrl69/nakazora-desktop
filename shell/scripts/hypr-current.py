@@ -27,8 +27,8 @@ while i < len(res):
     for t in ("int", "float", "str", "vec2", "gradient", "bool", "custom"):
         if t in obj:
             v = obj[t]
-            if t == "gradient":   # "e6c6c6c6 0deg" -> "rgba(c6c6c6e6) 0deg"
-                parts = v.split()
+            if t == "gradient":   # "e6c6c6c6 0deg" -> "rgba(c6c6c6e6) 0deg"; zeros at the front are left out
+                parts = [p.zfill(8) if re.fullmatch(r"[0-9a-fA-F]{1,8}", p) else p for p in v.split()]
                 v = " ".join(f"rgba({p[2:]}{p[:2]})" if re.fullmatch(r"[0-9a-fA-F]{8}", p) else p for p in parts)
             out[k] = "" if v == "[[EMPTY]]" else v   # how Hyprland writes an empty text
             break

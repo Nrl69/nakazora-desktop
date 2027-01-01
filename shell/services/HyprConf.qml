@@ -83,7 +83,13 @@ Singleton {
         const t = optionsByKey[key]?.type;
         if (t === "vec2") {
             const p = Array.isArray(v) ? v : String(v).trim().split(/[\s,]+/).map(Number);
-            return `{ x = ${+p[0] || 0}, y = ${+p[1] || 0} }`;
+            return `{ ${+p[0] || 0}, ${+p[1] || 0} }`;
+        }
+        // "rgba(rrggbbaa) rgba(rrggbbaa) 45deg": Hyprland takes one colour as text, more of them or an angle as a table
+        if (t === "gradient" && typeof v === "string") {
+            const colors = v.match(/rgba?\([0-9a-fA-F]{6,8}\)|0x[0-9a-fA-F]{8}/g) ?? [];
+            const angle = parseInt(v.match(/(-?\d+)deg/)?.[1]) || 0;
+            return lua(colors.length > 1 || angle ? { colors, angle } : colors[0]);
         }
         if (t === "int" && typeof v === "string")
             return String(parseInt(v) || 0);
@@ -251,6 +257,11 @@ Singleton {
         else
             file.setText(text);
     }
+    // A file from an older version can have values in a form that Hyprland refuses: it is written anew when Settings
+    // opens. Only when the data came from hypr.json: a file that couldn't be read stays until the next change.
+    property bool stored: false
+    readonly property bool canCompare: stored && schema.groups.length > 0 && out.loaded
+    onCanCompareChanged: if (canCompare && out.text() !== generate()) saveSoon(true)
     function writeSettings(): void {
         write(out, generate(), reload);
     }
@@ -286,6 +297,7 @@ Singleton {
             try {
                 root.d = Object.assign(root.empty(), JSON.parse(text()));
                 root.loaded = true;
+                root.stored = true;
             } catch (e) {
                 console.warn("HyprConf: hypr.json is damaged, reading", root.target, "instead:", e);
                 importer.running = true;

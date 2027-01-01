@@ -7,7 +7,12 @@ local out = { options = {}, env = {}, curves = {}, animations = {}, monitors = {
 local function flatten(t, prefix)
   for k, v in pairs(t) do
     local key = prefix and (prefix .. ":" .. k) or tostring(k):gsub("%.", ":")
-    if type(v) == "table" and next(v) ~= nil and v[1] == nil and v.x == nil then
+    key = key:gsub(":col:", ":col.")   -- Hyprland's own spelling: general:col.active_border
+    if type(v) == "table" and v.colors then
+      out.options[key] = table.concat(v.colors, " ") .. " " .. (v.angle or 0) .. "deg"
+    elseif type(v) == "table" and v.x then
+      out.options[key] = { v.x, v.y }
+    elseif type(v) == "table" and next(v) ~= nil and v[1] == nil then
       flatten(v, key)
     else
       out.options[key] = v
