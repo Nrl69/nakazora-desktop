@@ -73,14 +73,26 @@ Singleton {
         saveSoon();
     }
     function applyOption(key: string, v: var): void {
-        run(["hyprctl", "eval", `hl.config({ [${lua(key.replace(/:/g, "."))}] = ${optLua(key, v)} })`]);
+        const line = optLine(key, v);
+        if (line)
+            run(["hyprctl", "eval", `hl.config({ ${line} })`]);
+        else
+            saveSoon(true);
         const c = Object.assign({}, current);
         c[key] = v;
         current = c;
     }
+    // `[name] = value` for hl.config(), or "" for the choice "Default": Hyprland only takes that by leaving the option out
+    function optLine(key: string, v: var): string {
+        if (optionsByKey[key]?.type === "choice" && v === "")
+            return "";
+        // names have no dash in Lua: input.touchpad.tap_to_click
+        return `[${lua(key.replace(/:/g, ".").replace(/-/g, "_"))}] = ${optLua(key, v)}`;
+    }
     // option value as Lua, using the schema type
     function optLua(key: string, v: var): string {
-        const t = optionsByKey[key]?.type;
+        const o = optionsByKey[key];
+        const t = o?.type;
         if (t === "vec2") {
             const p = Array.isArray(v) ? v : String(v).trim().split(/[\s,]+/).map(Number);
             return `{ ${+p[0] || 0}, ${+p[1] || 0} }`;
@@ -91,8 +103,14 @@ Singleton {
             const angle = parseInt(v.match(/(-?\d+)deg/)?.[1]) || 0;
             return lua(colors.length > 1 || angle ? { colors, angle } : colors[0]);
         }
-        if (t === "int" && typeof v === "string")
+        if ((t === "int" || t === "choice" && typeof o.default === "number") && typeof v === "string")
             return String(parseInt(v) || 0);
+        // earlier versions could save a shadow size of 0, which Hyprland refuses
+        if (key === "decoration:shadow:scale" && !v)
+            return String(Math.fround(o.min));
+        // Hyprland keeps its limits in single precision, where 0.1 is a bit more: a plain 0.1 would be below the lowest value
+        if (t === "float" && (v === o.min || v === o.max))
+            return String(Math.fround(v));
         return lua(v);
     }
 
@@ -133,13 +151,9 @@ Singleton {
                 if (e.name) L.push(`hl.env(${lua(e.name)}, ${lua(String(e.value ?? ""))})`);
             L.push("");
         }
-        const keys = Object.keys(d.options).sort();
-        if (keys.length) {
-            L.push("-- Settings", "hl.config({");
-            for (const k of keys)
-                L.push(`    [${lua(k.replace(/:/g, "."))}] = ${optLua(k, d.options[k])},`);
-            L.push("})", "");
-        }
+        const options = Object.keys(d.options).sort().map(k => optLine(k, d.options[k])).filter(line => line);
+        if (options.length)
+            L.push("-- Settings", "hl.config({", ...options.map(line => `    ${line},`), "})", "");
         if (d.curves.length) {
             L.push("-- Curves");
             for (const c of d.curves)

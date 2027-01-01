@@ -495,7 +495,7 @@
        "depends_on": "decoration:shadow:enabled",
        "type": "float",
        "default": 1.0,
-       "min": 0,
+       "min": 0.05,
        "max": 1
       }
      ]

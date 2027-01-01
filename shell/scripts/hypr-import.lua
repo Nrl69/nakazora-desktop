@@ -7,7 +7,8 @@ local out = { options = {}, env = {}, curves = {}, animations = {}, monitors = {
 local function flatten(t, prefix)
   for k, v in pairs(t) do
     local key = prefix and (prefix .. ":" .. k) or tostring(k):gsub("%.", ":")
-    key = key:gsub(":col:", ":col.")   -- Hyprland's own spelling: general:col.active_border
+    -- Hyprland's own spelling: general:col.active_border, input:touchpad:tap-to-click
+    key = key:gsub(":col:", ":col."):gsub("tap_to_click", "tap-to-click")
     if type(v) == "table" and v.colors then
       out.options[key] = table.concat(v.colors, " ") .. " " .. (v.angle or 0) .. "deg"
     elseif type(v) == "table" and v.x then
