@@ -68,6 +68,11 @@ Singleton {
     }
 
     function apply(): void {
+        // a saved scheme that isn't there any more: colours from the wallpaper instead, still dark or light
+        if (Config.s.scheme !== "dynamic" && schemes.length && !schemeById(Config.s.scheme)) {
+            Config.s.mode = Config.s.scheme.endsWith("/light") ? "light" : "dark";
+            Config.s.scheme = "dynamic";
+        }
         if (Config.s.scheme === "dynamic") {
             if (!Config.s.wallpaper)
                 return;
