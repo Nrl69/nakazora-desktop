@@ -1,88 +1,96 @@
 <p align="center"><img src="docs/pictures/banner.webp" alt="Nakazora, a quiet black and white desktop"></p>
 
-<p align="center">For Arch Linux and CachyOS. One line installs it, and it keeps itself up to date.</p>
+<p align="center">For Arch Linux and CachyOS. Installed with one command, updated automatically.</p>
 
 <p align="center">
   <a href="#install">Install</a> ·
-  <a href="#what-is-in-it">What is in it</a> ·
-  <a href="#first-keys">First keys</a> ·
+  <a href="#features">Features</a> ·
+  <a href="#keyboard-shortcuts">Keyboard shortcuts</a> ·
   <a href="#updates">Updates</a> ·
-  <a href="#good-to-know">Good to know</a> ·
-  <a href="docs/DEVELOPING.md">Change the code</a>
+  <a href="#troubleshooting">Troubleshooting</a> ·
+  <a href="#privacy">Privacy</a> ·
+  <a href="docs/DEVELOPING.md">Development</a>
 </p>
 
 ## Install
 
-Open a terminal, paste this line and press Enter:
+Run this command in a terminal:
 
 ```bash
 curl -fsSL https://github.com/Nrl69/nakazora-desktop/releases/latest/download/install.sh | bash
 ```
 
-It shows what it is going to do and waits for your yes. Then log out and choose **Nakazora** on the login screen.
+The installer shows a summary and asks for confirmation before it changes anything. It then updates the system with `pacman`, adds the packages it needs and sets up Nakazora. When it has finished, log out and choose **Nakazora** on the login screen.
 
-The desktop you use now stays as it is. You can go back to it on the same login screen at any time.
+Your current desktop stays installed and keeps its settings. You can return to it from the login screen at any time.
 
-You need Arch Linux or CachyOS on a 64-bit Intel or AMD processor. Graphics can be from AMD, Intel or NVIDIA.
+**Requirements:** Arch Linux or CachyOS, a 64-bit Intel or AMD processor, and AMD, Intel or NVIDIA graphics.
 
-## What is in it
+## Features
 
 ![The desktop with weather, calendar, to-do list and dock](docs/pictures/desktop.webp)
 
-### The island
+### Island
 
-The bar at the top holds the clock, workspaces, music, notifications and the volume. It grows when there is something to show, for example into the control centre or the search for apps and folders.
+The bar at the top of the screen shows the clock, workspaces, music, notifications and volume. It expands when there is more to show, for example into the control centre or the launcher, which finds apps and folders.
 
 <p align="center">
   <img src="docs/pictures/control-centre.webp" width="49%" alt="The control centre">
-  <img src="docs/pictures/launcher.webp" width="49%" alt="The search for apps and folders">
+  <img src="docs/pictures/launcher.webp" width="49%" alt="The launcher with apps and folders">
 </p>
 
-### The widgets
+### Widgets
 
-Weather, a calendar with reminders, and your lists and notes sit on the desktop. Each has its own switch in Settings.
+The desktop shows the weather, a calendar with reminders, and your to-do lists and notes. Each widget can be turned off in Settings.
 
 <p align="center">
   <img src="docs/pictures/weather.webp" width="44.5%" alt="The weather card">
   <img src="docs/pictures/to-do.webp" width="54%" alt="The to-do list with notes">
 </p>
 
-### The dock
+### Dock
 
-Keep the apps you use most, drag them into order, and see which ones are open. It is off at first; Settings → Desktop → Dock turns it on.
+Pin the apps you use most, drag them into order, and see which ones are open. The dock is off by default. Turn it on in Settings → Desktop → Dock.
 
 ![The dock with the menu of an app](docs/pictures/dock.webp)
 
 ### Files, View and Monitor
 
-Three apps made for this desktop. **Files** has tabs, archives and a recycle bin. **Monitor** shows what your computer is busy with.
+Three apps are included. **Files** manages your files, with tabs, archives and a recycle bin. **Monitor** shows running processes and how much of the processor, memory, disks and network is in use.
 
 ![Files and Monitor side by side](docs/pictures/apps.webp)
 
-**View** opens pictures and videos, and can also cut, crop and turn them.
+**View** opens pictures and videos, and can trim, crop and rotate them.
 
-![Cutting a video in View](docs/pictures/view.webp)
+![Trimming a video in View](docs/pictures/view.webp)
 
 ### Settings
 
-From wallpaper and colours to monitors, animations and what happens when you walk away. Where there is something to see, a small preview shows a change first, and your desktop follows when you press Save. The search finds everything by name.
+One window for the whole desktop: appearance, monitors, windows, input, power and updates. Pages that change how the desktop looks show a live preview. On these pages the desktop changes only after you press **Save**, and **Discard** takes the changes back.
 
-![The settings window](docs/pictures/settings.webp)
+![The settings window with a live preview and a change waiting to be saved](docs/pictures/settings.webp)
+
+Every setting can be found by name with the search field. Every keyboard shortcut can be viewed and changed in one list.
+
+<p align="center">
+  <img src="docs/pictures/settings-widgets.webp" width="49%" alt="The widgets page with its preview">
+  <img src="docs/pictures/settings-keybinds.webp" width="49%" alt="The list of keyboard shortcuts">
+</p>
 
 <details>
-<summary>The lock screen</summary>
+<summary>Lock screen</summary>
 
 ![The lock screen](docs/pictures/lock.webp)
 
 </details>
 
-## First keys
+## Keyboard shortcuts
 
-The key with the Windows logo is called Super.
+`Super` is the key with the Windows logo.
 
-| Keys | What happens |
+| Shortcut | Action |
 |---|---|
-| `Super` | Search for apps and folders |
+| `Super` | Launcher: search for apps and folders |
 | `Super` `T` | Terminal |
 | `Super` `E` | Files |
 | `Super` `W` | Browser |
@@ -90,51 +98,64 @@ The key with the Windows logo is called Super.
 | `Super` `N` | Control centre: network, Bluetooth, sound |
 | `Super` `S` | Screenshot |
 | `Super` `Shift` `W` | Change the wallpaper |
-| `Super` `V` | Everything you copied |
-| `Super` `Q` | Close the window |
+| `Super` `V` | Clipboard history |
+| `Super` `Q` | Close window |
 | `Super` `F` | Full screen |
-| `Super` arrow keys | Go to the window on that side |
-| `Super` `1` to `0` | Go to a workspace |
-| `Super` `L` | Lock |
-| `Ctrl` `Alt` `Del` | Log out, restart, power off |
+| `Super` arrow keys | Move the focus to the window on that side |
+| `Super` `1` to `0` | Switch to workspace 1 to 10 |
+| `Super` `L` | Lock the screen |
+| `Ctrl` `Alt` `Del` | Log out, restart or power off |
 
-Your own wallpapers go into the folder `Pictures/Wallpapers` in your home folder. JPG, PNG and WebP pictures show up in the picker right away. To use another folder, type its path in Settings → Display → Wallpaper.
+All shortcuts are listed in Settings → Input → Keybinds. To change one, click its keys and press the new combination. You can also add your own shortcuts, or block combinations that apps should not receive, such as `Ctrl` `Q`.
 
-All shortcuts are in Settings → Input → Keybinds. Click the keys of one and press the new ones to change it. You can also add your own there, or block keys that apps shouldn't get, like `Ctrl` `Q`.
+## Wallpapers
+
+Put your own pictures into `Pictures/Wallpapers` in your home folder. JPG, PNG and WebP files appear in the wallpaper picker immediately. A different folder can be set in Settings → Display → Wallpaper.
 
 ## Updates
 
-There is nothing to do. New versions download in the background and are put in place while you are away from the computer, or the next time you log in. If a new version doesn't start, the one before it comes back by itself.
+Updates are automatic. New versions are downloaded in the background and applied while the computer is idle or at the next login. If a new version fails to start, the previous one is restored automatically.
 
-| Command | What it does |
+| Command | Description |
 |---|---|
-| `nakazora status` | Shows your version |
-| `nakazora update` | Updates right now |
-| `nakazora rollback` | Goes back to the version before |
+| `nakazora status` | Show the installed version |
+| `nakazora update` | Update now |
+| `nakazora rollback` | Return to the previous version |
 
-Your system's own updates stay in your hands. Settings → System → Updates shows them.
+System packages are never updated automatically. Settings → System → Updates lists the available updates.
 
-## Make it yours
+## Customisation
 
-Most things have a switch in Settings. Your own Hyprland lines go into `~/.config/nakazora/user.lua`, a file that updates never touch.
+Most options are available in Settings. Your own Hyprland configuration belongs in `~/.config/nakazora/user.lua`, which updates never change.
 
-## Remove it
+## Uninstall
 
 ```bash
 nakazora uninstall
 ```
 
-Your files and your other desktop stay. At the end it lists the packages that came with it, in case you want those gone too.
+Your files and your other desktops are kept. At the end, the command lists the packages that were installed with Nakazora, so you can remove them as well.
 
-## Good to know
+## Troubleshooting
 
-- **The browser key does nothing?** No browser comes with it. Install the one you like, for example with `sudo pacman -S firefox`.
-- **Nakazora isn't on the login screen?** Press `Ctrl` `Alt` `F3`, log in and type `nakazora-session`. It was tested with the SDDM login screen.
-- **Something looks wrong?** Press `Ctrl` `Super` `Alt` `R` to restart the shell. If that doesn't help, `nakazora rollback` does.
-- **What goes over the internet?** It asks GitHub for new versions of itself, and Arch and CachyOS for system updates and their news. The weather card asks [ipinfo.io](https://ipinfo.io) roughly where you are and [Open-Meteo](https://open-meteo.com) for the forecast; you can switch it off in Settings → Desktop → Widgets. Nakazora itself collects nothing.
+- **The browser shortcut does nothing.** No browser is included. Install one, for example with `sudo pacman -S firefox`.
+- **Nakazora is missing from the login screen.** Press `Ctrl` `Alt` `F3`, log in and run `nakazora-session`. Nakazora is tested with the SDDM login screen.
+- **Something does not look right.** Press `Ctrl` `Super` `Alt` `R` to restart the shell. If the problem started with an update, run `nakazora rollback`.
+- **A red error bar from Hyprland appears after the update to 0.1.2.** Open Settings once. It corrects values that older versions saved in the wrong form.
 
-## Change the code
+## Privacy
 
-[docs/DEVELOPING.md](docs/DEVELOPING.md) shows where everything is and how to try a change in a minute.
+Nakazora collects no data. It connects to these services:
 
-Nakazora Desktop is free software under the [GNU GPL, version 3 or later](LICENSE). It builds on the work of others, listed in [THIRD-PARTY.md](THIRD-PARTY.md).
+- **GitHub** for new versions of Nakazora.
+- **Arch Linux and CachyOS** for system updates and news.
+- **[ipinfo.io](https://ipinfo.io)** for your approximate location and **[Open-Meteo](https://open-meteo.com)** for the forecast. Both are used only by the weather widget, which can be turned off in Settings → Desktop → Widgets.
+- **Your music player's own server** for album covers, if the player provides them as web addresses.
+
+## Development
+
+[docs/DEVELOPING.md](docs/DEVELOPING.md) explains the structure of the project and how to test a change.
+
+## License
+
+Nakazora Desktop is free software under the [GNU GPL, version 3 or later](LICENSE). It includes work by others, listed in [THIRD-PARTY.md](THIRD-PARTY.md).
