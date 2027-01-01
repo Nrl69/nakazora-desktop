@@ -570,7 +570,7 @@ Window {
                         width: parent.width - 42 - 170
                         anchors.verticalCenter: parent.verticalCenter
                         // a search result also says which folder it is in
-                        text: row.where !== "" ? row.name + "   —   " + row.where : row.name
+                        text: row.where !== "" ? row.name + "  ·  " + row.where : row.name
                         textFormat: Text.PlainText
                         elide: Text.ElideMiddle
                         color: Theme.text

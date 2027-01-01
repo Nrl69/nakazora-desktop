@@ -108,7 +108,7 @@ function mirrorOptions(drafts, i, live) {
     drafts.forEach((x, j) => {
         if (j === i || !x.enabled || x.mirror) return;
         const t = Model.titleOf(Model.liveOf(live, x.name));
-        o.push({ value: x.name, label: x.name + (t && t !== x.name ? " — " + t : "") });
+        o.push({ value: x.name, label: x.name + (t && t !== x.name ? " · " + t : "") });
     });
     if (d.mirror && !o.some(x => x.value === d.mirror))
         o.push({ value: d.mirror, label: d.mirror + " (not available)" });

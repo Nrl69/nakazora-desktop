@@ -84,7 +84,7 @@ ColumnLayout {
         for (const m of live)
             if (!m.disabled) {
                 const t = Model.titleOf(m);
-                o.push({ value: m.name, label: m.name + (t !== m.name ? " — " + t : "") });
+                o.push({ value: m.name, label: m.name + (t !== m.name ? " · " + t : "") });
             }
         if (mainName && !o.some(x => x.value === page.mainName))
             o.push({ value: mainName, label: mainName + " (not connected)" });

@@ -51,7 +51,7 @@ ColumnLayout {
     }
     readonly property var layerOptions: openLayers.map(l => ({
         value: l.ns,
-        label: l.ns + "  —  " + l.monitors.join(", ") + " · " + l.levels.join("/") + (l.count > 1 ? " ×" + l.count : "")
+        label: l.ns + " · " + l.monitors.join(", ") + " · " + l.levels.join("/") + (l.count > 1 ? " ×" + l.count : "")
     }))
     readonly property string pickPlaceholder: openLayers.length ? "Pick from open layers" : "No open layers"
 

@@ -171,7 +171,7 @@ ColumnLayout {
         const ms = page.monitors.filter(m => m && m.name).sort((a, b) => String(a.name).localeCompare(String(b.name)));
         for (const m of ms) {
             const mm = ((m.make ?? "") + " " + (m.model ?? "")).trim();
-            o.push({ value: m.name, label: m.name + (mm ? " — " + mm : "") + (m.disabled ? " (disabled)" : "") });
+            o.push({ value: m.name, label: m.name + (mm ? " · " + mm : "") + (m.disabled ? " (disabled)" : "") });
         }
         if (cur && !o.some(x => x.value === cur))
             o.push({ value: cur, label: String(cur).startsWith("desc:") ? String(cur) : cur + " (not connected)" });
